@@ -45,3 +45,4 @@
 @media (min-height:640px) and (min-width:1000px){#jpHome,#jpLogin{zoom:1.5}.mbox,#mmIn{zoom:1.4}}
 #app.lowh .jp-logo{width:303px}#app.lowh .jp-l{top:58%;gap:10px}#app.lowh .jp-pc img{height:56px}#app.lowh .jp-r{top:58%;gap:11px;width:240px}#app.lowh .jp-big{font-size:22px;padding:11px}#app.lowh #jpLogin{gap:8px}#app.lowh #jpLogin .jp-logo{width:202px}#app.lowh .jp-box{gap:6px;padding:9px 16px 10px}
 #ldEv{display:none!important}
+.mbox.pk{display:flex;flex-direction:column;overflow:hidden}.mbox.pk h2,.mbox.pk .mrow{flex:none}.mbox.pk .selg,.mbox.pk .pkb{max-height:none;flex:0 1 auto;min-height:0;position:relative;overflow-y:auto}.mbox.pk .mrow{align-items:center;margin-top:10px}.pkn{margin-right:auto;display:flex;align-items:center;gap:8px;font-size:15px;color:#fde047}.pkn b{font-weight:400}.pkn img{width:34px;height:34px;border:2px solid #111}

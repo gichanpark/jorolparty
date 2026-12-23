@@ -3,7 +3,7 @@
 # 브롤포켓몬즈 저장소는 읽기만 하고 고치지 않는다. 브롤에 새 포켓몬이 나오면 다시 빌드만 하면 말로 쓸 수 있다.
 import os,sys,json,re
 D=os.path.dirname(os.path.abspath(__file__));BR=sys.argv[1] if len(sys.argv)>1 else os.path.join(D,'..','brawlpokemons');A=os.path.join(BR,'dev','assets')
-SITE='https://gichanpark.github.io/jorolparty/';VER='0.2.0';NAME='조롤 파티';DESC='주사위를 굴려 돌아다니다 만나면 배틀! 최대 4명이 함께하는 포켓몬 파티 게임'
+SITE='https://gichanpark.github.io/jorolparty/';VER='0.2.1';NAME='조롤 파티';DESC='주사위를 굴려 돌아다니다 만나면 배틀! 최대 4명이 함께하는 포켓몬 파티 게임'
 rd=lambda p:open(p,encoding='utf-8').read()
 s=rd(os.path.join(BR,'dev','game.src.html'));art=json.loads(rd(os.path.join(D,'src','art.json')))
 def r(a,b,n=1):
@@ -53,6 +53,7 @@ r("  if(G.intro>0){tx(G.mode==='ko'?'라운드 '+G.ko.round:","  if(G.intro>0){t
 r("  if(NET.inAcc>=1/ihz&&(changed||mx||my||NET.inAcc>1)){","  if(!G.spec&&NET.inAcc>=1/ihz&&(changed||mx||my||NET.inAcc>1)){")
 # ---- 방 (브롤 방과 섞이지 않게 채널 이름을 따로 씀)
 r("'pb-room-'","'jp-room-'");r("'pb-in-'","'jp-in-'",n=s.count("'pb-in-'"))
+r("function modal(html){$('#mbox').classList.remove('wide');","function modal(html){$('#mbox').classList.remove('wide','pk');")
 # 연결이 느리면 방장이 늦게 보임 → 바로 '방 없음'으로 끝내지 않고 3초쯤 더 찾아봄
 r("      else{setTimeout(()=>{if(!NET.on)return;const ms=members();const h=ms.find(m=>m.host);\n","      else{let tr=0;const chk=()=>{if(!NET.on||NET.ch!==ch)return;const ms=members();const h=ms.find(m=>m.host);\n        if(!h&&tr++<5){setTimeout(chk,600);return;}\n")
 r("ch.track(myMeta(NET.myTeam)).then(()=>{closeModal();showRoom();});},1300);}","ch.track(myMeta(NET.myTeam)).then(()=>{closeModal();showRoom();});};setTimeout(chk,1300);}")

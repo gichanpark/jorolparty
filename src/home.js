@@ -11,7 +11,7 @@ function jpUse(r,src){
   if(r.admin){S.own=CH.map(c=>c.k);S.shy=Object.keys(SPRS);S.skn=Object.keys(THEMES).flatMap(k=>THEMES[k].map(t=>k+'_'+t.id));}
   SAVE=S;if(!owns(SAVE.sel))SAVE.sel=SAVE.own[0];JP.user=r.user;JP.guest=false;JP.src=src;JP.few=!own.length;ACC.user=r.user;ACC.token=null;ACC.admin=false;PT.ck=null;const k=jpLS.get('jp_piece');if(k&&owns(k))PT.ck=k;
 }
-function jpGuest(){const v=SAVE.vol;SAVE={sel:STARTERS[0],mode:'gem',tro:{},lv:{},coins:0,gems:0,own:STARTERS.slice(),nick:'손님'+(100+Math.floor(Math.random()*900)),sk:{},shy:[],skn:[],vol:v};JP.user=null;JP.guest=true;JP.src=null;ACC.user=null;PT.ck=null;jpHome();}
+function jpGuest(){const v=SAVE.vol;SAVE={sel:STARTERS[0],mode:'gem',tro:{},lv:{},coins:0,gems:0,own:STARTERS.slice(),nick:'손님'+(100+Math.floor(Math.random()*900)),sk:{},shy:[],skn:[],vol:v};JP.user=null;JP.guest=true;JP.src=null;ACC.user=null;PT.ck=null;const k=jpLS.get('jp_piece');if(k&&owns(k))PT.ck=k;jpHome();}
 /* 같은 브라우저에 있는 브롤포켓몬즈 기록 (읽기 전용) */
 function jpLocal(){try{const s=JSON.parse(jpLS.get('pokebrawl1')||'null');if(!s||!s.acct||!s.own||!s.sg||s.sg!==sealOf(s))return null;return {user:s.acct,nick:s.nick,own:s.own,sel:s.sel,tmp:s.tmp,sk:s.sk,shy:s.shy,skn:s.skn};}catch(e){return null;}}
 async function jpBoot(){
@@ -46,9 +46,9 @@ function jpAccUI(){sfx('ui');if(JP.guest){jpLogin();return;}
   modal(`<h2>계정</h2><div style="font-size:16px;margin-bottom:6px">${esc(ptName())} <span style="font-size:11px;opacity:.7">${esc(JP.user)}</span></div><div style="font-size:11px;line-height:1.8;opacity:.9">브롤포켓몬즈에서 가진 포켓몬과 스킨을 말로 쓸 수 있어요.<br>이 게임은 브롤포켓몬즈 기록을 읽기만 해요. 트로피나 금구슬은 바뀌지 않아요.</div><div class="mrow"><button class="btn sm" id="jpRe">포켓몬 새로 불러오기</button><button class="btn b2 sm" id="jpLo">로그아웃</button><button class="btn b2 sm" onclick="closeModal()">닫기</button></div>`);
   $('#jpLo').onclick=jpLogout;$('#jpRe').onclick=()=>{jpLS.del('jp_out');closeModal();jpBoot();};}
 function jpHelp(){sfx('ui');const T=(k,t,d)=>`<div class="jph"><canvas width="36" height="26" data-k="${k}"></canvas><div><b>${t}</b><span>${d}</span></div></div>`;
-  modal(`<h2>게임 방법</h2><div class="jphs">${T('start','출발','지날 때마다 금뚜껑 +'+PTC_.lap)}${T('plus','획득 칸','금뚜껑 +'+PTC_.plus)}${T('minus','손실 칸','금뚜껑 -'+PTC_.minus)}${T('event','이벤트 칸','포켓몬이 나타나 무슨 일이든 벌어져요')}${T('shop','상점','지나가기만 해도 도구를 살 수 있어요')}</div>
-  <div class="jpht"><b>만나면 배틀!</b> 상대를 지나치거나 같은 칸에 서면 브롤포켓몬즈로 1대1 단판 배틀을 해요. 모두 같은 파워로 싸우고, 이기면 상대 금뚜껑의 30%를 뺏어요.<br><b>턴이 끝나면 미니게임!</b> 순위에 따라 금뚜껑 10 · 5 · 3개를 받아요.<br><b>마지막에</b> 금뚜껑이 가장 많은 사람이 우승이에요. 마지막 2턴은 칸 효과가 2배!</div><div class="mrow"><button class="btn sm" onclick="closeModal()">알겠어요</button></div>`);
-  document.querySelectorAll('.jph canvas').forEach(c=>ptPlate(c.getContext('2d'),{k:c.dataset.k,x:18,y:12},0));}
+  modal(`<h2>게임 방법</h2><div class="pkb"><div class="jphs">${T('start','출발','지날 때마다 금뚜껑 +'+PTC_.lap)}${T('plus','획득 칸','금뚜껑 +'+PTC_.plus)}${T('minus','손실 칸','금뚜껑 -'+PTC_.minus)}${T('event','이벤트 칸','포켓몬이 나타나 무슨 일이든 벌어져요')}${T('shop','상점','지나가기만 해도 도구를 살 수 있어요')}</div>
+  <div class="jpht"><b>만나면 배틀!</b> 상대를 지나치거나 같은 칸에 서면 브롤포켓몬즈로 1대1 단판 배틀을 해요. 모두 같은 파워로 싸우고, 이기면 상대 금뚜껑의 30%를 뺏어요.<br><b>턴이 끝나면 미니게임!</b> 순위에 따라 금뚜껑 10 · 5 · 3개를 받아요.<br><b>마지막에</b> 금뚜껑이 가장 많은 사람이 우승이에요. 마지막 2턴은 칸 효과가 2배!</div></div><div class="mrow"><button class="btn sm" onclick="closeModal()">알겠어요</button></div>`);
+  $('#mbox').classList.add('pk');document.querySelectorAll('.jph canvas').forEach(c=>ptPlate(c.getContext('2d'),{k:c.dataset.k,x:18,y:12},0));}
 function jpSet(){sfx('ui');const v=VOL();modal(`<h2>설정</h2><div style="min-width:300px"><div class="arow"><span style="width:70px">효과음</span><input type="range" id="jvS" min="0" max="100" value="${v.s}" style="flex:1"></div><div class="arow"><span style="width:70px">배경음악</span><input type="range" id="jvM" min="0" max="100" value="${v.m}" style="flex:1"></div></div><div class="mrow"><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
   const up=()=>{v.s=+$('#jvS').value;v.m=+$('#jvM').value;applyVol();jpLS.set('jp_vol',JSON.stringify(v));};$('#jvS').oninput=up;$('#jvM').oninput=up;$('#jvS').onchange=()=>sfx('gem');}
 /* 타이틀 배경 그림은 타이틀·로그인·방 화면에서만 보임. 배틀·VS·보드에서는 숨겨야 함 (안 그러면 배틀 화면을 덮음) */

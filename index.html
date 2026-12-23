@@ -616,6 +616,7 @@ select.minput{width:auto}
 @media (min-height:640px) and (min-width:1000px){#jpHome,#jpLogin{zoom:1.5}.mbox,#mmIn{zoom:1.4}}
 #app.lowh .jp-logo{width:303px}#app.lowh .jp-l{top:58%;gap:10px}#app.lowh .jp-pc img{height:56px}#app.lowh .jp-r{top:58%;gap:11px;width:240px}#app.lowh .jp-big{font-size:22px;padding:11px}#app.lowh #jpLogin{gap:8px}#app.lowh #jpLogin .jp-logo{width:202px}#app.lowh .jp-box{gap:6px;padding:9px 16px 10px}
 #ldEv{display:none!important}
+.mbox.pk{display:flex;flex-direction:column;overflow:hidden}.mbox.pk h2,.mbox.pk .mrow{flex:none}.mbox.pk .selg,.mbox.pk .pkb{max-height:none;flex:0 1 auto;min-height:0;position:relative;overflow-y:auto}.mbox.pk .mrow{align-items:center;margin-top:10px}.pkn{margin-right:auto;display:flex;align-items:center;gap:8px;font-size:15px;color:#fde047}.pkn b{font-weight:400}.pkn img{width:34px;height:34px;border:2px solid #111}
 
 </style>
 </head>
@@ -734,7 +735,7 @@ select.minput{width:auto}
   <div class="jp-r"><button class="btn jp-big" id="jpMk">방 만들기<small>친구와 2~4명</small></button>
     <div class="jp-join"><input class="minput" id="jpCode" maxlength="4" placeholder="방 코드" autocapitalize="characters" autocomplete="off"><button class="btn b2" id="jpJo">참가</button></div>
     <button class="btn jp-so" id="jpSo">혼자 하기<small>AI 3명과 함께</small></button></div>
-  <div class="jp-ver">v0.2.0</div>
+  <div class="jp-ver">v0.2.1</div>
 </div>
 <div id="ptRoom" class="scr jpt">
   <div class="top"><button class="btn b2 sm" id="ptBack">← 나가기</button><div class="rcode" id="ptCode"></div><span style="width:70px"></span></div>
@@ -772,7 +773,7 @@ const T=48, BSPD=2.6*T;
 const GRADE={r:{nm:'희귀',c:'#4ade80',o:0},s:{nm:'초희귀',c:'#60a5fa',o:1},e:{nm:'영웅',c:'#c084fc',o:2},m:{nm:'신화',c:'#f87171',o:3},l:{nm:'전설',c:'#facc15',o:4},sp:{nm:'스페셜',c:'#22d3ee',o:5},cr:{nm:'크로마틱',c:'#f472b6',o:6}};
 const LTD=g=>g==='sp'||g==='cr';
 const GRX=g=>g==='u'?{nm:'궁극',c:'#f43f5e'}:GRADE[g];
-const VER='party 0.2.0';
+const VER='party 0.2.1';
 const EL={poison:{nm:'독',c:['#a855f7','#f3e8ff','#6b21a8']},flying:{nm:'비행',c:['#7dd3fc','#f0f9ff','#0284c7']},ground:{nm:'땅',c:['#d6a46a','#fef3c7','#92400e']},elec:{nm:'전기',c:['#fde047','#fffbeb','#eab308']},fire:{nm:'불꽃',c:['#f97316','#fde047','#dc2626']},water:{nm:'물',c:['#38bdf8','#e0f2fe','#1d4ed8']},
  grass:{nm:'풀',c:['#84cc16','#d9f99d','#15803d']},fight:{nm:'격투',c:['#60a5fa','#dbeafe','#1e40af']},ghost:{nm:'고스트',c:['#a855f7','#e9d5ff','#3b0764']},
  normal:{nm:'노말',c:['#e7e5e4','#ffffff','#78716c']},dragon:{nm:'드래곤',c:['#818cf8','#e0e7ff','#f59e0b']},psychic:{nm:'에스퍼',c:['#f472b6','#fce7f3','#a21caf']},
@@ -3794,7 +3795,7 @@ function refreshMenu(){return;try{renderAllies();}catch(e){}try{invBadge();}catc
   if(typeof loadRank==='function'){loadRank();const on=evOn();$('#rkEv').style.display=on?'':'none';seasonShow();}
   const m=MODES[SAVE.mode];$('#modeName').textContent=m.nm;$('#modeDesc').textContent=m.ds;
 }
-function modal(html){$('#mbox').classList.remove('wide');$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
+function modal(html){$('#mbox').classList.remove('wide','pk');$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!window.MLOCK)closeModal();});
 $('#bMode').onclick=()=>{
@@ -7449,10 +7450,17 @@ function ptLobbyUI(){
   document.querySelectorAll('#ptOpt [data-t]').forEach(b=>b.onclick=()=>{S.T=+b.dataset.t;ptPush();ptLobbyUI();});document.querySelectorAll('#ptOpt [data-ai]').forEach(b=>b.onclick=()=>{S.ai=+b.dataset.ai;ptPush();ptLobbyUI();});
   const g=$('#ptGo');g.style.display=h?'':'none';g.disabled=!ptCanStart();$('#ptInfo').textContent=!PT.solo&&ms.some(m=>(m.gv||1)!==PTGV)?'버전이 다른 친구가 있어요 · 모두 새로고침하면 새 미니게임도 나와요':h?(ptCanStart()?'':'2명부터 시작할 수 있어요 (빈자리를 AI로 채우면 혼자도 가능)'):'방장이 시작하길 기다리는 중...';
 }
+/* 말 정하기: 저장해 두고, 지금 떠 있는 화면(타이틀·방)에 바로 반영 */
+async function ptSetPiece(k){
+  PT.ck=k;jpLS.set('jp_piece',k);if($('#jpHome').classList.contains('on'))jpFill();if(PT.solo||!NET.ch){ptLobbyUI();return;}
+  for(let n=0;n<3&&NET.ch&&PT.ck===k;n++){const r=await NET.ch.track(ptMeta());if(r!=='timed out'&&r!=='error')break;await ptSleep(700);}ptLobbyUI();}
 function ptPickUI(){const own=sortCH(CH.filter(c=>owns(c.k)));let sel=ptPick();
-  modal(`<h2>말 고르기 <span class="cur">보드에서 움직이고 배틀에도 나가요 · 배틀은 모두 파워 ${PTC_.lv}</span></h2><div class="selg">${own.map(c=>`<div class="selc${c.k===sel?' on':''}" data-k="${c.k}"><img src="${porOf(c.k)}"><b>${c.nm}</b></div>`).join('')}</div><div class="mrow"><button class="btn sm" id="ptPO">이 포켓몬으로</button><button class="btn b2 sm" onclick="closeModal()">취소</button></div>`);
-  document.querySelectorAll('.selc').forEach(el=>el.onclick=()=>{sel=el.dataset.k;document.querySelectorAll('.selc').forEach(x=>x.classList.toggle('on',x===el));sfx('ui');});
-  $('#ptPO').onclick=async()=>{PT.ck=sel;closeModal();sfx('found');if(!PT.solo&&NET.ch)await NET.ch.track(ptMeta());ptLobbyUI();};}
+  modal(`<h2>말 고르기 <span class="cur">보드에서 움직이고 배틀에도 나가요 · 배틀은 모두 파워 ${PTC_.lv}</span></h2><div class="selg">${own.map(c=>`<div class="selc${c.k===sel?' on':''}" data-k="${c.k}"><img src="${porOf(c.k)}"><b>${c.nm}</b></div>`).join('')}</div><div class="mrow"><span class="pkn"></span><button class="btn sm" id="ptPO">이 포켓몬으로</button><button class="btn b2 sm" onclick="closeModal()">취소</button></div>`);
+  /* 포켓몬이 많아도 확인 버튼이 화면 밖으로 밀리지 않게: 목록만 스크롤 */
+  $('#mbox').classList.add('pk');const show=()=>{$('#mbox .pkn').innerHTML=`<img class="px" src="${porOf(sel)}"><b>${chOf(sel).nm}</b>`;};show();
+  const g=$('#mbox .selg'),on=g.querySelector('.selc.on');if(on)g.scrollTop=on.offsetTop-(g.clientHeight-on.offsetHeight)/2;
+  document.querySelectorAll('.selc').forEach(el=>el.onclick=()=>{sel=el.dataset.k;document.querySelectorAll('.selc').forEach(x=>x.classList.toggle('on',x===el));show();sfx('ui');});
+  $('#ptPO').onclick=()=>{closeModal();sfx('found');ptSetPiece(sel);};}
 TRACKS.party={bpm:124,ch:[[60,'M'],[65,'M'],[67,'M'],[60,'M'],[57,'m'],[62,'m'],[67,'M7'],[60,'M']],lead:'square',bass:'triangle',drum:1,mel:[4,7,12,11,9,7,4,2, 4,5,7,9,12,14,12,7],vol:.85};
 TRACKS.pmini={bpm:152,ch:[[62,'M'],[59,'m'],[55,'M'],[57,'M'],[62,'M'],[66,'m'],[55,'M'],[57,'M7']],lead:'square',bass:'square',drum:2,arp:1,mel:[0,4,7,9,12,9,7,4, 2,5,9,12,14,12,9,5],vol:.75};
 const ptMus=()=>PT.on&&PT.st&&!G?(PT.st.ph==='mg'?'pmini':PT.st.ph==='battle'?null:'party'):null;
@@ -7950,7 +7958,7 @@ function jpUse(r,src){
   if(r.admin){S.own=CH.map(c=>c.k);S.shy=Object.keys(SPRS);S.skn=Object.keys(THEMES).flatMap(k=>THEMES[k].map(t=>k+'_'+t.id));}
   SAVE=S;if(!owns(SAVE.sel))SAVE.sel=SAVE.own[0];JP.user=r.user;JP.guest=false;JP.src=src;JP.few=!own.length;ACC.user=r.user;ACC.token=null;ACC.admin=false;PT.ck=null;const k=jpLS.get('jp_piece');if(k&&owns(k))PT.ck=k;
 }
-function jpGuest(){const v=SAVE.vol;SAVE={sel:STARTERS[0],mode:'gem',tro:{},lv:{},coins:0,gems:0,own:STARTERS.slice(),nick:'손님'+(100+Math.floor(Math.random()*900)),sk:{},shy:[],skn:[],vol:v};JP.user=null;JP.guest=true;JP.src=null;ACC.user=null;PT.ck=null;jpHome();}
+function jpGuest(){const v=SAVE.vol;SAVE={sel:STARTERS[0],mode:'gem',tro:{},lv:{},coins:0,gems:0,own:STARTERS.slice(),nick:'손님'+(100+Math.floor(Math.random()*900)),sk:{},shy:[],skn:[],vol:v};JP.user=null;JP.guest=true;JP.src=null;ACC.user=null;PT.ck=null;const k=jpLS.get('jp_piece');if(k&&owns(k))PT.ck=k;jpHome();}
 /* 같은 브라우저에 있는 브롤포켓몬즈 기록 (읽기 전용) */
 function jpLocal(){try{const s=JSON.parse(jpLS.get('pokebrawl1')||'null');if(!s||!s.acct||!s.own||!s.sg||s.sg!==sealOf(s))return null;return {user:s.acct,nick:s.nick,own:s.own,sel:s.sel,tmp:s.tmp,sk:s.sk,shy:s.shy,skn:s.skn};}catch(e){return null;}}
 async function jpBoot(){
@@ -7985,9 +7993,9 @@ function jpAccUI(){sfx('ui');if(JP.guest){jpLogin();return;}
   modal(`<h2>계정</h2><div style="font-size:16px;margin-bottom:6px">${esc(ptName())} <span style="font-size:11px;opacity:.7">${esc(JP.user)}</span></div><div style="font-size:11px;line-height:1.8;opacity:.9">브롤포켓몬즈에서 가진 포켓몬과 스킨을 말로 쓸 수 있어요.<br>이 게임은 브롤포켓몬즈 기록을 읽기만 해요. 트로피나 금구슬은 바뀌지 않아요.</div><div class="mrow"><button class="btn sm" id="jpRe">포켓몬 새로 불러오기</button><button class="btn b2 sm" id="jpLo">로그아웃</button><button class="btn b2 sm" onclick="closeModal()">닫기</button></div>`);
   $('#jpLo').onclick=jpLogout;$('#jpRe').onclick=()=>{jpLS.del('jp_out');closeModal();jpBoot();};}
 function jpHelp(){sfx('ui');const T=(k,t,d)=>`<div class="jph"><canvas width="36" height="26" data-k="${k}"></canvas><div><b>${t}</b><span>${d}</span></div></div>`;
-  modal(`<h2>게임 방법</h2><div class="jphs">${T('start','출발','지날 때마다 금뚜껑 +'+PTC_.lap)}${T('plus','획득 칸','금뚜껑 +'+PTC_.plus)}${T('minus','손실 칸','금뚜껑 -'+PTC_.minus)}${T('event','이벤트 칸','포켓몬이 나타나 무슨 일이든 벌어져요')}${T('shop','상점','지나가기만 해도 도구를 살 수 있어요')}</div>
-  <div class="jpht"><b>만나면 배틀!</b> 상대를 지나치거나 같은 칸에 서면 브롤포켓몬즈로 1대1 단판 배틀을 해요. 모두 같은 파워로 싸우고, 이기면 상대 금뚜껑의 30%를 뺏어요.<br><b>턴이 끝나면 미니게임!</b> 순위에 따라 금뚜껑 10 · 5 · 3개를 받아요.<br><b>마지막에</b> 금뚜껑이 가장 많은 사람이 우승이에요. 마지막 2턴은 칸 효과가 2배!</div><div class="mrow"><button class="btn sm" onclick="closeModal()">알겠어요</button></div>`);
-  document.querySelectorAll('.jph canvas').forEach(c=>ptPlate(c.getContext('2d'),{k:c.dataset.k,x:18,y:12},0));}
+  modal(`<h2>게임 방법</h2><div class="pkb"><div class="jphs">${T('start','출발','지날 때마다 금뚜껑 +'+PTC_.lap)}${T('plus','획득 칸','금뚜껑 +'+PTC_.plus)}${T('minus','손실 칸','금뚜껑 -'+PTC_.minus)}${T('event','이벤트 칸','포켓몬이 나타나 무슨 일이든 벌어져요')}${T('shop','상점','지나가기만 해도 도구를 살 수 있어요')}</div>
+  <div class="jpht"><b>만나면 배틀!</b> 상대를 지나치거나 같은 칸에 서면 브롤포켓몬즈로 1대1 단판 배틀을 해요. 모두 같은 파워로 싸우고, 이기면 상대 금뚜껑의 30%를 뺏어요.<br><b>턴이 끝나면 미니게임!</b> 순위에 따라 금뚜껑 10 · 5 · 3개를 받아요.<br><b>마지막에</b> 금뚜껑이 가장 많은 사람이 우승이에요. 마지막 2턴은 칸 효과가 2배!</div></div><div class="mrow"><button class="btn sm" onclick="closeModal()">알겠어요</button></div>`);
+  $('#mbox').classList.add('pk');document.querySelectorAll('.jph canvas').forEach(c=>ptPlate(c.getContext('2d'),{k:c.dataset.k,x:18,y:12},0));}
 function jpSet(){sfx('ui');const v=VOL();modal(`<h2>설정</h2><div style="min-width:300px"><div class="arow"><span style="width:70px">효과음</span><input type="range" id="jvS" min="0" max="100" value="${v.s}" style="flex:1"></div><div class="arow"><span style="width:70px">배경음악</span><input type="range" id="jvM" min="0" max="100" value="${v.m}" style="flex:1"></div></div><div class="mrow"><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
   const up=()=>{v.s=+$('#jvS').value;v.m=+$('#jvM').value;applyVol();jpLS.set('jp_vol',JSON.stringify(v));};$('#jvS').oninput=up;$('#jvM').oninput=up;$('#jvS').onchange=()=>sfx('gem');}
 /* 타이틀 배경 그림은 타이틀·로그인·방 화면에서만 보임. 배틀·VS·보드에서는 숨겨야 함 (안 그러면 배틀 화면을 덮음) */

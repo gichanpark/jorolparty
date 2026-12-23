@@ -262,10 +262,17 @@ function ptLobbyUI(){
   document.querySelectorAll('#ptOpt [data-t]').forEach(b=>b.onclick=()=>{S.T=+b.dataset.t;ptPush();ptLobbyUI();});document.querySelectorAll('#ptOpt [data-ai]').forEach(b=>b.onclick=()=>{S.ai=+b.dataset.ai;ptPush();ptLobbyUI();});
   const g=$('#ptGo');g.style.display=h?'':'none';g.disabled=!ptCanStart();$('#ptInfo').textContent=!PT.solo&&ms.some(m=>(m.gv||1)!==PTGV)?'버전이 다른 친구가 있어요 · 모두 새로고침하면 새 미니게임도 나와요':h?(ptCanStart()?'':'2명부터 시작할 수 있어요 (빈자리를 AI로 채우면 혼자도 가능)'):'방장이 시작하길 기다리는 중...';
 }
+/* 말 정하기: 저장해 두고, 지금 떠 있는 화면(타이틀·방)에 바로 반영 */
+async function ptSetPiece(k){
+  PT.ck=k;jpLS.set('jp_piece',k);if($('#jpHome').classList.contains('on'))jpFill();if(PT.solo||!NET.ch){ptLobbyUI();return;}
+  for(let n=0;n<3&&NET.ch&&PT.ck===k;n++){const r=await NET.ch.track(ptMeta());if(r!=='timed out'&&r!=='error')break;await ptSleep(700);}ptLobbyUI();}
 function ptPickUI(){const own=sortCH(CH.filter(c=>owns(c.k)));let sel=ptPick();
-  modal(`<h2>말 고르기 <span class="cur">보드에서 움직이고 배틀에도 나가요 · 배틀은 모두 파워 ${PTC_.lv}</span></h2><div class="selg">${own.map(c=>`<div class="selc${c.k===sel?' on':''}" data-k="${c.k}"><img src="${porOf(c.k)}"><b>${c.nm}</b></div>`).join('')}</div><div class="mrow"><button class="btn sm" id="ptPO">이 포켓몬으로</button><button class="btn b2 sm" onclick="closeModal()">취소</button></div>`);
-  document.querySelectorAll('.selc').forEach(el=>el.onclick=()=>{sel=el.dataset.k;document.querySelectorAll('.selc').forEach(x=>x.classList.toggle('on',x===el));sfx('ui');});
-  $('#ptPO').onclick=async()=>{PT.ck=sel;closeModal();sfx('found');if(!PT.solo&&NET.ch)await NET.ch.track(ptMeta());ptLobbyUI();};}
+  modal(`<h2>말 고르기 <span class="cur">보드에서 움직이고 배틀에도 나가요 · 배틀은 모두 파워 ${PTC_.lv}</span></h2><div class="selg">${own.map(c=>`<div class="selc${c.k===sel?' on':''}" data-k="${c.k}"><img src="${porOf(c.k)}"><b>${c.nm}</b></div>`).join('')}</div><div class="mrow"><span class="pkn"></span><button class="btn sm" id="ptPO">이 포켓몬으로</button><button class="btn b2 sm" onclick="closeModal()">취소</button></div>`);
+  /* 포켓몬이 많아도 확인 버튼이 화면 밖으로 밀리지 않게: 목록만 스크롤 */
+  $('#mbox').classList.add('pk');const show=()=>{$('#mbox .pkn').innerHTML=`<img class="px" src="${porOf(sel)}"><b>${chOf(sel).nm}</b>`;};show();
+  const g=$('#mbox .selg'),on=g.querySelector('.selc.on');if(on)g.scrollTop=on.offsetTop-(g.clientHeight-on.offsetHeight)/2;
+  document.querySelectorAll('.selc').forEach(el=>el.onclick=()=>{sel=el.dataset.k;document.querySelectorAll('.selc').forEach(x=>x.classList.toggle('on',x===el));show();sfx('ui');});
+  $('#ptPO').onclick=()=>{closeModal();sfx('found');ptSetPiece(sel);};}
 TRACKS.party={bpm:124,ch:[[60,'M'],[65,'M'],[67,'M'],[60,'M'],[57,'m'],[62,'m'],[67,'M7'],[60,'M']],lead:'square',bass:'triangle',drum:1,mel:[4,7,12,11,9,7,4,2, 4,5,7,9,12,14,12,7],vol:.85};
 TRACKS.pmini={bpm:152,ch:[[62,'M'],[59,'m'],[55,'M'],[57,'M'],[62,'M'],[66,'m'],[55,'M'],[57,'M7']],lead:'square',bass:'square',drum:2,arp:1,mel:[0,4,7,9,12,9,7,4, 2,5,9,12,14,12,9,5],vol:.75};
 const ptMus=()=>PT.on&&PT.st&&!G?(PT.st.ph==='mg'?'pmini':PT.st.ph==='battle'?null:'party'):null;
