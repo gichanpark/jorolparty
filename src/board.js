@@ -260,7 +260,7 @@ function ptLobbyUI(){
   if($('#ptPk'))$('#ptPk').onclick=ptPickUI;
   $('#ptOpt').innerHTML=`<span>턴 수</span>${[5,10,15].map(n=>`<button class="sl-bet${S.T===n?' on':''}" data-t="${n}" ${h?'':'disabled'}>${n}턴</button>`).join('')}${PT.solo?'':`<span style="margin-left:14px">빈자리</span>${[[1,'AI로 채우기'],[0,'비워 두기']].map(([v,t])=>`<button class="sl-bet${S.ai===v?' on':''}" data-ai="${v}" ${h?'':'disabled'}>${t}</button>`).join('')}`}`;
   document.querySelectorAll('#ptOpt [data-t]').forEach(b=>b.onclick=()=>{S.T=+b.dataset.t;ptPush();ptLobbyUI();});document.querySelectorAll('#ptOpt [data-ai]').forEach(b=>b.onclick=()=>{S.ai=+b.dataset.ai;ptPush();ptLobbyUI();});
-  const g=$('#ptGo');g.style.display=h?'':'none';g.disabled=!ptCanStart();$('#ptInfo').textContent=h?(ptCanStart()?'':'2명부터 시작할 수 있어요 (빈자리를 AI로 채우면 혼자도 가능)'):'방장이 시작하길 기다리는 중...';
+  const g=$('#ptGo');g.style.display=h?'':'none';g.disabled=!ptCanStart();$('#ptInfo').textContent=!PT.solo&&ms.some(m=>(m.gv||1)!==PTGV)?'버전이 다른 친구가 있어요 · 모두 새로고침하면 새 미니게임도 나와요':h?(ptCanStart()?'':'2명부터 시작할 수 있어요 (빈자리를 AI로 채우면 혼자도 가능)'):'방장이 시작하길 기다리는 중...';
 }
 function ptPickUI(){const own=sortCH(CH.filter(c=>owns(c.k)));let sel=ptPick();
   modal(`<h2>말 고르기 <span class="cur">보드에서 움직이고 배틀에도 나가요 · 배틀은 모두 파워 ${PTC_.lv}</span></h2><div class="selg">${own.map(c=>`<div class="selc${c.k===sel?' on':''}" data-k="${c.k}"><img src="${porOf(c.k)}"><b>${c.nm}</b></div>`).join('')}</div><div class="mrow"><button class="btn sm" id="ptPO">이 포켓몬으로</button><button class="btn b2 sm" onclick="closeModal()">취소</button></div>`);

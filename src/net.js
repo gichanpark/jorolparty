@@ -15,7 +15,10 @@ const ptSleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ptPor=(k,sk)=>sk==='s'?(PORS[k]||POR[chOf(k).id]):sk&&SKINX[k+'_'+sk]?SKINX[k+'_'+sk].por:POR[chOf(k).id];
 const ptPick=()=>{if(!PT.ck||!owns(PT.ck))PT.ck=owns(SAVE.sel)?SAVE.sel:(SAVE.own||['pikachu'])[0];return PT.ck;};
 const ptName=()=>SAVE.nick||SAVE.name||'트레이너';
-function ptMeta(){const k=ptPick();return {kind:'party',id:NET.id,user:ACC.user||null,name:ptName(),ck:k,sk:skinId(k)||0,host:NET.host,t:NET.joinT};}
+function ptMeta(){const k=ptPick();return {kind:'party',id:NET.id,user:ACC.user||null,name:ptName(),ck:k,sk:skinId(k)||0,host:NET.host,t:NET.joinT,gv:PTGV};}
+/* 미니게임 묶음 버전: 방에 옛 버전으로 들어온 사람이 있으면 그 사람도 가진 게임만 뽑음 */
+const PTGV=2;
+function ptGv(){if(PT.solo)return PTGV;const ms=members();return Math.min(PTGV,...PT.st.pl.filter(p=>!p.bot).map(p=>{const m=ms.find(m=>m.id===p.id);return m?m.gv||1:PTGV;}));}
 function ptSend(ev,p){if(!PT.solo&&NET.on)bc(ev,p);}
 
 /* ---------- 들어가기 / 나가기 ---------- */
@@ -277,8 +280,8 @@ function ptSpecTag(h){let e=$('#ptSpec');if(!h){if(e)e.style.display='none';retu
 
 /* ---------- 미니게임 ---------- */
 async function ptMini(){
-  const S=PT.st,run=PT.run;S.bag=(S.bag||[]).filter(k=>PMG[k]);if(!S.bag.length)S.bag=shuffle(Object.keys(PMG));
-  const g=S.bag.shift(),seed=Math.floor(Math.random()*1e9);
+  const S=PT.st,run=PT.run;S.bag=(S.bag||[]).filter(k=>PMG[k]);const gv=ptGv(),ok=k=>(PMG[k].gv||1)<=gv;if(!S.bag.some(ok))S.bag=S.bag.concat(shuffle(Object.keys(PMG).filter(k=>ok(k)&&!S.bag.includes(k))));
+  const g=S.bag.splice(S.bag.findIndex(ok),1)[0],seed=Math.floor(Math.random()*1e9);
   await ptAskAll(S.pl.map(p=>p.i),'mgi',{g,seed},20,2.5,()=>1);
   const pr=new Promise(r=>PT.mgRes=r);ptSet('mg',{g,seed},0);
   const R=await Promise.race([pr,ptSleep((PMG[g].dur+14)*1000).then(()=>PT.M?ptMRank(PT.M):null)]);ptChk(run);PT.mgRes=null;

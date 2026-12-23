@@ -1,5 +1,5 @@
 /* =====================================================================
-   조롤 파티 · 미니게임 10종  (무대 320x180 저해상도 도트)
+   조롤 파티 · 미니게임 1~10  (무대 320x180 저해상도 도트)
    장애물 일정은 시드로 모두 같게, 각자 자기 캐릭터만 계산해서 보냄. AI 는 방장이 계산.
    ===================================================================== */
 const PMG={};
@@ -17,7 +17,7 @@ function ptInput(){
   const up=ev=>{if(PIN.mv&&PIN.mv.id===ev.pointerId)PIN.mv=null;if(PIN.hold===ev.pointerId+1)PIN.hold=0;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 }
 addEventListener('keydown',e=>{if(!PT.on||G||!PT.st||e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
-  if(PT.st.ph==='mg'&&PT.M){if(/^(Space|Enter|KeyE|KeyJ)$/.test(e.code)||(PT.M.G.ct!=='move'&&/^(ArrowRight|ArrowUp|KeyD|KeyW)$/.test(e.code))){e.preventDefault();if(!e.repeat)PIN.press++;}const m=/^(Digit|Numpad)([1-4])$/.exec(e.code);if(m)PIN.num=+m[2];if(/^Arrow/.test(e.code))e.preventDefault();return;}
+  if(PT.st.ph==='mg'&&PT.M){const dk=PT.M.G.dk&&{ArrowLeft:1,KeyA:1,ArrowDown:2,KeyS:2,ArrowUp:3,KeyW:3,ArrowRight:4,KeyD:4}[e.code];if(dk){e.preventDefault();if(!e.repeat)PIN.num=dk;return;}if(/^(Space|Enter|KeyE|KeyJ)$/.test(e.code)||(PT.M.G.ct!=='move'&&/^(ArrowRight|ArrowUp|KeyD|KeyW)$/.test(e.code))){e.preventDefault();if(!e.repeat)PIN.press++;}const m=/^(Digit|Numpad)([1-9])$/.exec(e.code);if(m&&+m[2]<=(PT.M.G.nk||4))PIN.num=+m[2];if(/^Arrow/.test(e.code))e.preventDefault();return;}
   if(e.repeat||!/^(Space|Enter)$/.test(e.code))return;const b=PT.st.ph==='act'?$('#ptRoll'):PT.st.ph==='mgi'?$('#ptRd'):null;if(b&&!b.disabled){e.preventDefault();b.click();}});
 function ptIn(){let mx=0,my=0;const K=IN.keys;if(PIN.mv){const dx=PIN.mv.x-PIN.mv.sx,dy=PIN.mv.y-PIN.mv.sy,l=Math.hypot(dx,dy);if(l>5){const k=Math.min(1,l/38)/l;mx=dx*k;my=dy*k;}}
   if(K.KeyW||K.ArrowUp)my-=1;if(K.KeyS||K.ArrowDown)my+=1;if(K.KeyA||K.ArrowLeft)mx-=1;if(K.KeyD||K.ArrowRight)mx+=1;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}
@@ -40,7 +40,8 @@ function ptMFx(M,x,y,cols,n,v){for(let k=0;k<n;k++){const a=Math.random()*6.28,s
 function ptMPop(M,x,y,s,c){M.pops.push({x,y,s,c,t:0});}
 function ptMRecv(d){const M=PT.M;if(!M||M.demo||d.id!==M.seed)return;
   for(const a of d.p||[]){const p=M.pl[a[0]];if(!p||ptMLoc(M,a[0]))continue;p.tx=a[1]/4;p.ty=a[2]/4;if(a.length>3){p.vx=a[3];p.vy=a[4];}p.lt=0;}
-  for(const e of d.e||[])if(!ptMLoc(M,e[0])||e[1]==='sys')ptEv(M,e[0],e[1],e[2]);}
+  /* 끝난 뒤 늦게 온 것: 탈락은 무시, 점수는 잠깐만 받아 줌 */const late=M.fin!=null&&ptHost();
+  for(const e of d.e||[])if(late&&(e[1]==='die'||M.t>M.fin+.5))continue;else if(!ptMLoc(M,e[0])||e[1]==='sys'||M.G.auth)ptEv(M,e[0],e[1],e[2]);}
 function ptMTick(M,dt){
   const g=M.G,t0=M.t;M.t+=dt;
   if(t0<0){const a=Math.ceil(-t0),b=Math.ceil(-M.t);if(a!==b&&a<=3||t0===-3.2)sfx(b>0?'count':'go');if(M.t<0){PIN.press=0;return;}}
@@ -54,7 +55,7 @@ function ptMTick(M,dt){
   /* 보내기 */
   M.acc+=dt;const mine=M.pl.filter(p=>ptMLoc(M,p.i));if(M.acc>(M.out.length?.05:.1)&&!PT.solo){const o={id:M.seed};if(g.pos)o.p=mine.filter(p=>p.alive).map(p=>g.pos===2?[p.i,Math.round(p.x*4),Math.round(p.y*4),Math.round(p.vx),Math.round(p.vy)]:[p.i,Math.round(p.x*4),Math.round(p.y*4)]);
     if(M.out.length){o.e=M.out;M.out=[];}if(o.e||o.p&&o.p.length){M.acc=0;ptSend('m',o);}}
-  if(!ptHost())return;
+  if(!ptHost()){if(M.fin==null&&M.t>g.dur)M.fin=M.t;/* 시간이 끝나면 방장이 아니어도 바로 멈춤 */return;}
   if(M.fin==null){const al=M.pl.filter(p=>p.alive).length;if(M.t>g.dur||(g.done?g.done(M):al<=1))M.fin=M.t;}
   else if(M.t>M.fin+1.2&&PT.mgRes&&!M.sent){M.sent=1;PT.mgRes(ptMRank(M));}
 }
@@ -128,7 +129,7 @@ PMG.ice={nm:'살얼음판',ds:'밟은 얼음은 금이 가고 세 번 밟으면 
   hi(M){ptMTagAll(M);}};
 
 /* 3. 찌리리공 돌리기 */
-PMG.bomb={nm:'찌리리공 돌리기',ds:'찌리리공을 든 사람은 부딪쳐서 떠넘기세요. 터질 때 들고 있으면 탈락!',ct:'move',pos:1,dur:70,not:1,ic:'voltorb',
+PMG.bomb={nm:'찌리리공 돌리기',ds:'찌리리공을 든 사람은 부딪쳐서 떠넘기세요. 터질 때 들고 있으면 탈락!',ct:'move',pos:1,dur:70,not:1,auth:1,/* 사건을 모두 방장이 정함 → 내 캐릭터 것도 받아야 함 */ic:'voltorb',
   init(M){M.o=-1;M.r=0;M.at=.6;M.ps=0;M.st0=0;},
   fuse(M){return 9.5-M.r*1.2+M.h(M.r,3)*5;},
   ev(M,i,k,v){if(k==='bm'){if(M.o<0)M.st0=M.t;M.o=i;M.ps=M.t;M.pl[i].st=v?.55:.3;if(!M.demo)sfx(i===M.me?'hurt':'dash');ptMPop(M,M.pl[i].x,M.pl[i].y-34,'!','#fca5a5');}
@@ -149,7 +150,7 @@ PMG.bomb={nm:'찌리리공 돌리기',ds:'찌리리공을 든 사람은 부딪�
 /* 4. 나무열매 줍기 */
 PMG.berry={nm:'나무열매 줍기',ds:'나무열매는 1점, 자뭉열매는 3점! 또가스에 닿으면 2점을 잃고 어질어질해요.',ct:'move',pos:1,dur:30,ic:'sitrus',
   /* 점수는 방장 기준으로 1초마다 맞춤 */
-  tick(M,dt,over){if(M.demo||over||!ptHost())return;M.sy=(M.sy||0)-dt;if(M.sy<=0){M.sy=1;M.out.push([0,'sys',M.pl.map(p=>p.sc)]);}},
+  tick(M,dt,over){if(M.demo||M.syF||!ptHost())return;M.sy=(M.sy||0)-dt;if(M.sy<=0||over&&M.t>M.fin+.6){M.sy=1;if(over&&M.t>M.fin+.6)M.syF=1;M.out.push([0,'sys',M.pl.map(p=>p.sc)]);}},
   init(M){M.L=[];M.tk={};let t=.3,n=0;while(t<29){const h=M.h(n,4);M.L.push({n,t,x:28+M.h(n,1)*264,y:62+M.h(n,2)*100,k:h<.13?'sitrus':h<.34?'koffing':['oran','pecha','cheri'][Math.floor(M.h(n,5)*3)]});n++;t+=t>20?.2:.36;}},
   live(M,o){return M.t>o.t+.35&&M.t<o.t+(o.k==='koffing'?6.5:5)&&!M.tk[o.n];},
   ev(M,i,k,n){if(k==='sys'){n.forEach((v,j)=>{if(M.pl[j])M.pl[j].sc=v;});return;}if(k!=='gt'||M.tk[n])return;M.tk[n]=1;const o=M.L[n],p=M.pl[i];if(!o)return;const v=o.k==='koffing'?-2:o.k==='sitrus'?3:1;p.sc=Math.max(0,p.sc+v);ptMPop(M,o.x,o.y-14,(v>0?'+':'')+v,v>0?'#fde047':'#fca5a5');if(v<0){p.st=.8;ptMFx(M,o.x,o.y-6,['#a78bfa','#6b7280','#fde68a'],18,50);}else ptMFx(M,o.x,o.y-6,['#fff','#fde047'],7,45);if(!M.demo&&(i===M.me||v===3))sfx(v<0?'hurt':v===3?'cube':'gem');},
@@ -277,6 +278,6 @@ function ptMEnter(ph,d,S){
   const g=PMG[d.g],me=ptMe(),mr=d.L.find(o=>o.s===me);if(!PT.M)PT.M=ptMNew(d.g,d.L.length,0);$('#ptMH').style.display='none';sfx(mr&&mr.r===1?'win':'found');
   ptPanel(`<div class="ptfin sm"><div class="ptfh">${g.nm} 결과</div><div class="ptfl">${d.L.map((o,k)=>{const p=S.pl[o.s];return `<div class="ptfr r${o.r}" style="--c:${PTM[o.s].c};animation-delay:${k*.12}s"><b>${o.r}위</b><img class="px" src="${ptPor(p.k,p.sk)}"><span>${ptTag(o.s)} ${esc(p.nm)}</span><small>${esc(o.x)}</small><em>${ptImg('cap')} +${o.p}</em></div>`;}).join('')}</div></div>`);
 }
-function ptMReady(){const S=PT.st,d=S.d,g=PMG[d.g],me=ptMe(),ok=(d.got||[]).includes(me),touch=('ontouchstart' in window)||navigator.maxTouchPoints>0,how=PTHOW[g.ct][touch?1:0]+(g.act?(touch?` · 오른쪽 버튼: ${g.act}`:` · 스페이스바: ${g.act}`):'');
+function ptMReady(){const S=PT.st,d=S.d,g=PMG[d.g],me=ptMe(),ok=(d.got||[]).includes(me),touch=('ontouchstart' in window)||navigator.maxTouchPoints>0,how=(g.how||PTHOW[g.ct])[touch?1:0]+(g.act?(touch?` · 오른쪽 버튼: ${g.act}`:` · 스페이스바: ${g.act}`):'');
   ptPanel(`<div class="ptmi"><div class="ptmi-k">미니게임</div><div class="ptmi-n">${ptImg(g.ic,'cb')} ${g.nm}</div><div class="ptmi-d">${g.ds}</div><div class="ptmi-h">${how}</div><div class="ptmi-r">${S.pl.map(p=>`<span class="${(d.got||[]).includes(p.i)?'ok':''}">${ptTag(p.i)}${(d.got||[]).includes(p.i)?'✓':'…'}</span>`).join('')}</div><button class="btn sm" id="ptRd" ${ok||me<0?'disabled':''}>${ok?'기다리는 중':'준비 완료!'}</button></div>`);
   $('#ptRd').onclick=()=>{$('#ptRd').disabled=true;ptSay(1);};}
