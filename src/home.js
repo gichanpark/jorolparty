@@ -51,6 +51,8 @@ function jpHelp(){sfx('ui');const T=(k,t,d)=>`<div class="jph"><canvas width="36
   document.querySelectorAll('.jph canvas').forEach(c=>ptPlate(c.getContext('2d'),{k:c.dataset.k,x:18,y:12},0));}
 function jpSet(){sfx('ui');const v=VOL();modal(`<h2>설정</h2><div style="min-width:300px"><div class="arow"><span style="width:70px">효과음</span><input type="range" id="jvS" min="0" max="100" value="${v.s}" style="flex:1"></div><div class="arow"><span style="width:70px">배경음악</span><input type="range" id="jvM" min="0" max="100" value="${v.m}" style="flex:1"></div></div><div class="mrow"><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
   const up=()=>{v.s=+$('#jvS').value;v.m=+$('#jvM').value;applyVol();jpLS.set('jp_vol',JSON.stringify(v));};$('#jvS').oninput=up;$('#jvM').oninput=up;$('#jvS').onchange=()=>sfx('gem');}
+/* 타이틀 배경 그림은 타이틀·로그인·방 화면에서만 보임. 배틀·VS·보드에서는 숨겨야 함 (안 그러면 배틀 화면을 덮음) */
+function jpBg(id){const c=$('#jpCv');if(c)c.style.display=id==='jpHome'||id==='jpLogin'||id==='ptRoom'?'block':'none';}
 /* 타이틀 배경: 보드 위를 내 포켓몬들이 산책 */
 let JCV=null;
 function jpFrame(dt){

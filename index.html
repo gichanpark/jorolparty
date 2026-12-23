@@ -734,7 +734,7 @@ select.minput{width:auto}
   <div class="jp-r"><button class="btn jp-big" id="jpMk">방 만들기<small>친구와 2~4명</small></button>
     <div class="jp-join"><input class="minput" id="jpCode" maxlength="4" placeholder="방 코드" autocapitalize="characters" autocomplete="off"><button class="btn b2" id="jpJo">참가</button></div>
     <button class="btn jp-so" id="jpSo">혼자 하기<small>AI 3명과 함께</small></button></div>
-  <div class="jp-ver">v0.1.0</div>
+  <div class="jp-ver">v0.1.1</div>
 </div>
 <div id="ptRoom" class="scr jpt">
   <div class="top"><button class="btn b2 sm" id="ptBack">← 나가기</button><div class="rcode" id="ptCode"></div><span style="width:70px"></span></div>
@@ -772,7 +772,7 @@ const T=48, BSPD=2.6*T;
 const GRADE={r:{nm:'희귀',c:'#4ade80',o:0},s:{nm:'초희귀',c:'#60a5fa',o:1},e:{nm:'영웅',c:'#c084fc',o:2},m:{nm:'신화',c:'#f87171',o:3},l:{nm:'전설',c:'#facc15',o:4},sp:{nm:'스페셜',c:'#22d3ee',o:5},cr:{nm:'크로마틱',c:'#f472b6',o:6}};
 const LTD=g=>g==='sp'||g==='cr';
 const GRX=g=>g==='u'?{nm:'궁극',c:'#f43f5e'}:GRADE[g];
-const VER='party 0.1.0';
+const VER='party 0.1.1';
 const EL={poison:{nm:'독',c:['#a855f7','#f3e8ff','#6b21a8']},flying:{nm:'비행',c:['#7dd3fc','#f0f9ff','#0284c7']},ground:{nm:'땅',c:['#d6a46a','#fef3c7','#92400e']},elec:{nm:'전기',c:['#fde047','#fffbeb','#eab308']},fire:{nm:'불꽃',c:['#f97316','#fde047','#dc2626']},water:{nm:'물',c:['#38bdf8','#e0f2fe','#1d4ed8']},
  grass:{nm:'풀',c:['#84cc16','#d9f99d','#15803d']},fight:{nm:'격투',c:['#60a5fa','#dbeafe','#1e40af']},ghost:{nm:'고스트',c:['#a855f7','#e9d5ff','#3b0764']},
  normal:{nm:'노말',c:['#e7e5e4','#ffffff','#78716c']},dragon:{nm:'드래곤',c:['#818cf8','#e0e7ff','#f59e0b']},psychic:{nm:'에스퍼',c:['#f472b6','#fce7f3','#a21caf']},
@@ -1302,7 +1302,7 @@ const tlock=c=>{if(c.rew)return true;if(!c.tteam)return false;try{return (TEAM.t
 function dropNew(ch){if(Math.random()>=ch)return null;const pool=CH.filter(c=>!ownP(c.k)&&!LTD(c.gr)&&!c.paid&&!tlock(c));if(!pool.length)return null;const w={r:40,s:30,e:18,m:9,l:3};let tot=pool.reduce((a,c)=>a+w[c.gr],0),x=Math.random()*tot;for(const c of pool){x-=w[c.gr];if(x<=0){unlockPk(c.k);return c;}}return null;}
 
 /* ---------- 메뉴 ---------- */
-function showScr(id){if(id==='menu')id=JP.user||JP.guest?'jpHome':'jpLogin';else if(id==='login'||id==='starter')id='jpLogin';if(id==='jpHome')jpFill();document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));}
+function showScr(id){if(id==='menu')id=JP.user||JP.guest?'jpHome':'jpLogin';else if(id==='login'||id==='starter')id='jpLogin';jpBg(id);if(id==='jpHome')jpFill();document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));}
 const spdNm=v=>v<.85?'매우 느림':v<.95?'느림':v<1.08?'보통':v<1.2?'빠름':'매우 빠름';
 let viewK=null;
 let viewForm=0;
@@ -7788,6 +7788,8 @@ function jpHelp(){sfx('ui');const T=(k,t,d)=>`<div class="jph"><canvas width="36
   document.querySelectorAll('.jph canvas').forEach(c=>ptPlate(c.getContext('2d'),{k:c.dataset.k,x:18,y:12},0));}
 function jpSet(){sfx('ui');const v=VOL();modal(`<h2>설정</h2><div style="min-width:300px"><div class="arow"><span style="width:70px">효과음</span><input type="range" id="jvS" min="0" max="100" value="${v.s}" style="flex:1"></div><div class="arow"><span style="width:70px">배경음악</span><input type="range" id="jvM" min="0" max="100" value="${v.m}" style="flex:1"></div></div><div class="mrow"><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
   const up=()=>{v.s=+$('#jvS').value;v.m=+$('#jvM').value;applyVol();jpLS.set('jp_vol',JSON.stringify(v));};$('#jvS').oninput=up;$('#jvM').oninput=up;$('#jvS').onchange=()=>sfx('gem');}
+/* 타이틀 배경 그림은 타이틀·로그인·방 화면에서만 보임. 배틀·VS·보드에서는 숨겨야 함 (안 그러면 배틀 화면을 덮음) */
+function jpBg(id){const c=$('#jpCv');if(c)c.style.display=id==='jpHome'||id==='jpLogin'||id==='ptRoom'?'block':'none';}
 /* 타이틀 배경: 보드 위를 내 포켓몬들이 산책 */
 let JCV=null;
 function jpFrame(dt){

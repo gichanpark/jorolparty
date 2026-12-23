@@ -3,7 +3,7 @@
 # 브롤포켓몬즈 저장소는 읽기만 하고 고치지 않는다. 브롤에 새 포켓몬이 나오면 다시 빌드만 하면 말로 쓸 수 있다.
 import os,sys,json,re
 D=os.path.dirname(os.path.abspath(__file__));BR=sys.argv[1] if len(sys.argv)>1 else os.path.join(D,'..','brawlpokemons');A=os.path.join(BR,'dev','assets')
-SITE='https://gichanpark.github.io/jorolparty/';VER='0.1.0';NAME='조롤 파티';DESC='주사위를 굴려 돌아다니다 만나면 배틀! 최대 4명이 함께하는 포켓몬 파티 게임'
+SITE='https://gichanpark.github.io/jorolparty/';VER='0.1.1';NAME='조롤 파티';DESC='주사위를 굴려 돌아다니다 만나면 배틀! 최대 4명이 함께하는 포켓몬 파티 게임'
 rd=lambda p:open(p,encoding='utf-8').read()
 s=rd(os.path.join(BR,'dev','game.src.html'));art=json.loads(rd(os.path.join(D,'src','art.json')))
 def r(a,b,n=1):
@@ -21,7 +21,7 @@ i=s.index('</style>');s=s[:i]+SRC('party.css')+'\n'+s[i:]
 i,j=s.index('<div id="load" class="scr on">'),s.index('<div id="menu" class="scr lobby">')
 s=s[:i]+f'<div id="load" class="scr on"><img id="ldLogo" class="px" alt="{NAME}" src="{art["logo"]}"><img id="ldBall" class="px ld-ball" alt=""><div class="ld-bar"><i id="ldFill"></i></div><div class="ld-pct" id="ldPct">불러오는 중... 0%</div><div id="ldEv"></div><div class="ld-tip" id="ldTip"></div></div>\n'+s[j:]
 r('<div id="mm" class="scr"><div id="mmIn"></div></div>','<div id="mm" class="scr"><div id="mmIn"></div></div>\n'+SRC('party.html').replace('/*JPLOGO*/',art['logo']).replace('/*JPVER*/',VER))
-r("function showScr(id){","function showScr(id){if(id==='menu')id=JP.user||JP.guest?'jpHome':'jpLogin';else if(id==='login'||id==='starter')id='jpLogin';if(id==='jpHome')jpFill();")
+r("function showScr(id){","function showScr(id){if(id==='menu')id=JP.user||JP.guest?'jpHome':'jpLogin';else if(id==='login'||id==='starter')id='jpLogin';jpBg(id);if(id==='jpHome')jpFill();")
 r("function refreshMenu(){","function refreshMenu(){return;")
 r("  $('#ldTip').textContent='TIP · '+pick(TIPS);","  $('#ldTip').textContent='브롤포켓몬즈 계정의 포켓몬으로 즐기는 파티 게임';")
 r("setTimeout(()=>afterLoad(),250);","setTimeout(()=>jpBoot(),250);")
