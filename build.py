@@ -3,7 +3,7 @@
 # 브롤포켓몬즈 저장소는 읽기만 하고 고치지 않는다. 브롤에 새 포켓몬이 나오면 다시 빌드만 하면 말로 쓸 수 있다.
 import os,sys,json,re
 D=os.path.dirname(os.path.abspath(__file__));BR=sys.argv[1] if len(sys.argv)>1 else os.path.join(D,'..','brawlpokemons');A=os.path.join(BR,'dev','assets')
-SITE='https://gichanpark.github.io/jorolparty/';VER='0.1.1';NAME='조롤 파티';DESC='주사위를 굴려 돌아다니다 만나면 배틀! 최대 4명이 함께하는 포켓몬 파티 게임'
+SITE='https://gichanpark.github.io/jorolparty/';VER='0.1.2';NAME='조롤 파티';DESC='주사위를 굴려 돌아다니다 만나면 배틀! 최대 4명이 함께하는 포켓몬 파티 게임'
 rd=lambda p:open(p,encoding='utf-8').read()
 s=rd(os.path.join(BR,'dev','game.src.html'));art=json.loads(rd(os.path.join(D,'src','art.json')))
 def r(a,b,n=1):

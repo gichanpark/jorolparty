@@ -19,9 +19,10 @@ const ptHex=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.s
 const PTN={};
 function ptNat(k,sk){const id=k+'|'+(sk||0);if(PTN[id])return PTN[id];const c=chOf(k),im=sk?(sk==='s'?IMGS[k]:IMGX[k+'_'+sk])||IMG[k]:IMG[k];if(!im||!im.ok)return null;
   const w=im.width,h=im.height,cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(im,0,0);const D=new Uint32Array(x.getImageData(0,0,w,h).data.buffer);
-  let f=1;for(const q of [4,3,2]){if(w%q||h%q)continue;let ok=true;for(let j=0;j<h&&ok;j++)for(let i=0;i<w;i++)if(D[j*w+i]!==D[(j-j%q)*w+i-i%q]){ok=false;break;}if(ok){f=q;break;}}
+  let f=1;for(const q of [5,4,3,2]){if(w%q||h%q)continue;let ok=true;for(let j=0;j<h&&ok;j++)for(let i=0;i<w;i++)if(D[j*w+i]!==D[(j-j%q)*w+i-i%q]){ok=false;break;}if(ok){f=q;break;}}
   if(f===1)f=w>70?3:1;
-  const nw=Math.round(w/f),nh=Math.round(h/f);let x0=nw,x1=0,y0=nh,y1=0;const at=(i,j)=>D[Math.min(h-1,Math.floor((j+.5)*f))*w+Math.min(w-1,Math.floor((i+.5)*f))];
+  let of=.5;if(f===5){f=10/3;of=.2;}/* 5배 그림(스티브)은 원본이 12x16 뿐이라 너무 작음 → 다른 포켓몬과 비슷한 18x24 로. of 는 얼굴이 또렷하게 나오는 자리 */
+  const nw=Math.round(w/f),nh=Math.round(h/f);let x0=nw,x1=0,y0=nh,y1=0;const at=(i,j)=>D[Math.min(h-1,Math.floor((j+of)*f))*w+Math.min(w-1,Math.floor((i+of)*f))];
   for(let j=0;j<nh;j++)for(let i=0;i<nw;i++)if(at(i,j)>>>24>40){x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j);}
   if(x1<x0)return null;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;const oc=o.getContext('2d'),od=oc.createImageData(o.width,o.height),O=new Uint32Array(od.data.buffer);
   for(let j=0;j<o.height;j++)for(let i=0;i<o.width;i++)O[j*o.width+i]=at(i+x0,j+y0);oc.putImageData(od,0,0);o.rf=!!c.rface;return PTN[id]=o;}
