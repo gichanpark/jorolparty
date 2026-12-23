@@ -1,0 +1,36 @@
+<canvas id="jpCv"></canvas>
+<div id="jpLogin" class="scr jpt">
+  <img class="jp-logo px" alt="조롤 파티" src="/*JPLOGO*/">
+  <div class="jp-box"><h3>브롤포켓몬즈 계정으로 시작</h3>
+    <input class="minput" id="jpId" maxlength="12" placeholder="아이디" autocomplete="username" autocapitalize="off"><input class="minput" id="jpPw" type="password" maxlength="40" placeholder="비밀번호" autocomplete="current-password">
+    <button class="btn" id="jpIn">로그인</button><div class="jp-err" id="jpErr"></div><button class="jp-link" id="jpGu">로그인 없이 해 보기 (기본 포켓몬 3마리)</button></div>
+</div>
+<div id="jpHome" class="scr jpt">
+  <div class="jp-me"><img class="px" id="jpPor" alt=""><div><b id="jpNm"></b><span id="jpSub"></span></div><button class="btn b2 sm" id="jpAcc">계정</button></div>
+  <div class="jp-rt"><button class="btn b2 sm" id="jpHe">게임 방법</button><button class="btn b2 sm" id="jpSe">설정</button></div>
+  <div class="jp-l"><img class="jp-logo px" alt="조롤 파티" src="/*JPLOGO*/"><button class="jp-pc" id="jpPc"><img class="px" id="jpHero" alt=""><span><small>내 말</small><b id="jpPk"></b><i>눌러서 바꾸기</i></span></button></div>
+  <div class="jp-r"><button class="btn jp-big" id="jpMk">방 만들기<small>친구와 2~4명</small></button>
+    <div class="jp-join"><input class="minput" id="jpCode" maxlength="4" placeholder="방 코드" autocapitalize="characters" autocomplete="off"><button class="btn b2" id="jpJo">참가</button></div>
+    <button class="btn jp-so" id="jpSo">혼자 하기<small>AI 3명과 함께</small></button></div>
+  <div class="jp-ver">v/*JPVER*/</div>
+</div>
+<div id="ptRoom" class="scr jpt">
+  <div class="top"><button class="btn b2 sm" id="ptBack">← 나가기</button><div class="rcode" id="ptCode"></div><span style="width:70px"></span></div>
+  <div id="ptSeats"></div>
+  <div id="ptOpt"></div>
+  <div class="row"><button class="btn" id="ptGo">파티 시작</button></div>
+  <div class="rinfo" id="ptInfo"></div>
+</div>
+<div id="party" class="scr">
+  <canvas id="ptCv"></canvas>
+  <div id="ptHud">
+    <div id="ptCards"></div>
+    <div id="ptTurn"></div>
+    <div id="ptMH" style="display:none"></div>
+    <div id="ptMsg"></div>
+    <div id="ptTm" style="display:none"></div>
+    <div id="ptAct"></div>
+    <button id="ptX" class="btn b2 sm">나가기</button>
+  </div>
+</div>
+<div id="ptSpec" style="display:none"></div>
