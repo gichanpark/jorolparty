@@ -2,44 +2,53 @@
    조롤 파티 · 방 / 상태 / 진행
    방장만 상태(PT.st)를 바꾸고 통째로 보냄. 나머지는 받아서 그리기만 함. (설명: dev/PARTY.md)
    ===================================================================== */
-const PTC_={start:10,plus:3,minus:3,lap:5,bet:3,steal:.3,stealMin:3,lv:9,inv:3,last:2,prize:{4:[10,5,3,0],3:[10,5,0],2:[10,3]}};
+const PTC_={hp:1.8,/* 배틀 체력 배수: 브롤은 3판 2선승이라 단판에 그대로 쓰면 3초 만에 끝남 */start:10,plus:3,minus:3,lap:5,bet:3,steal:.3,stealMin:3,lv:9,inv:3,last:2,prize:{4:[10,5,3,0],3:[10,5,0],2:[10,3]}};
 const PTI={speed:{nm:'스피드업',c:6,ds:'주사위를 2개 굴려요'},loaded:{nm:'속임수주사위',c:8,ds:'1~6 중 원하는 눈이 나와요'},
   smoke:{nm:'연막탄',c:5,ds:'다음 내 차례까지 배틀을 피해요'},eject:{nm:'탈출버튼',c:7,ds:'고른 상대와 자리를 바꿔요'}};
 /* 색약이어도 구분되게 색 + 모양 + 번호를 같이 씀 */
 const PTM=[{c:'#3b82f6',d:'#1e3a8a',s:'●'},{c:'#f59e0b',d:'#78350f',s:'▲'},{c:'#f1f5f9',d:'#475569',s:'■'},{c:'#ec4899',d:'#831843',s:'◆'}];
 const PTX={ptCancel:1};
-const PT={on:false,solo:false,st:null,run:0,ck:null,wait:null,multi:null,lastH:0,M:null,key:'',batN:'',noSeat:0,V:null};
+const PT={q:[],gh:{},seen:{},bye:{},lost:0,hm:0,on:false,solo:false,st:null,run:0,ck:null,wait:null,multi:null,lastH:0,M:null,key:'',batN:'',noSeat:0,V:null};
 const ptHost=()=>PT.solo||(NET.on&&NET.host);
 const ptMe=()=>PT.st?PT.st.pl.findIndex(p=>!p.bot&&(p.id===NET.id)):-1;
-const ptSleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* 화면이 가려진 탭에서도 제때 도는 타이머 (브라우저가 setTimeout 을 늦춤 → 아래 일꾼이 대신 깨움) */
+function ptLater(f,ms){const q={at:performance.now()+ms,x:0,run(){if(q.x)return;ptStop(q);f();}};if(!PT.pz)q.t=setTimeout(q.run,ms);PT.q.push(q);return q;}
+function ptStop(q){if(!q||q.x)return;q.x=1;clearTimeout(q.t);const i=PT.q.indexOf(q);if(i>=0)PT.q.splice(i,1);}
+const ptSleep=ms=>new Promise(r=>ptLater(r,ms));
 const ptPor=(k,sk)=>sk==='s'?(PORS[k]||POR[chOf(k).id]):sk&&SKINX[k+'_'+sk]?SKINX[k+'_'+sk].por:POR[chOf(k).id];
 const ptPick=()=>{if(!PT.ck||!owns(PT.ck))PT.ck=owns(SAVE.sel)?SAVE.sel:(SAVE.own||['pikachu'])[0];return PT.ck;};
 const ptName=()=>SAVE.nick||SAVE.name||'트레이너';
-function ptMeta(){const k=ptPick();return {kind:'party',id:NET.id,user:ACC.user||null,name:ptName(),ck:k,sk:skinId(k)||0,host:NET.host,t:NET.joinT,gv:PTGV};}
+function ptMeta(){const k=ptPick();return {kind:'party',id:NET.id,user:ACC.user||null,name:ptName(),ck:k,sk:skinId(k)||0,host:NET.host,t:NET.joinT,gv:PTGV,dv:ptDev()};}
+/* 로그인 안 한 사람도 새로고침 뒤 자기 자리로 돌아오게 하는 기기 표시 */
+function ptDev(){if(!PT.dv){PT.dv=jpLS.get('jp_dev')||Math.random().toString(36).slice(2,12);jpLS.set('jp_dev',PT.dv);}return PT.dv;}
 /* 미니게임 묶음 버전: 방에 옛 버전으로 들어온 사람이 있으면 그 사람도 가진 게임만 뽑음 */
-const PTGV=2;
+const PTGV=3;/* 3: 연결 확인 신호(gh)를 보냄 */
 function ptGv(){if(PT.solo)return PTGV;const ms=members();return Math.min(PTGV,...PT.st.pl.filter(p=>!p.bot).map(p=>{const m=ms.find(m=>m.id===p.id);return m?m.gv||1:PTGV;}));}
 function ptSend(ev,p){if(!PT.solo&&NET.on)bc(ev,p);}
 
 /* ---------- 들어가기 / 나가기 ---------- */
 function ptOpen(){ptPick();openRoom(genCode(),true,'party');}
 function ptSolo(){closeModal();if(NET.on)netLeave();ptReset();PT.on=true;PT.solo=true;PT.st=ptLobby();ptPick();ptLobbyUI();}
-function ptReset(){PT.run++;PT.on=false;PT.solo=false;PT.st=null;PT.wait=null;PT.multi=null;PT.M=null;PT.V=null;PT.noSeat=0;PT.key='';clearTimeout(PT.vsT);ptSpecTag(null);}
+function ptReset(){PT.run++;PT.on=false;PT.solo=false;PT.st=null;PT.wait=null;PT.multi=null;PT.M=null;PT.V=null;PT.noSeat=0;PT.key='';ptStop(PT.vsT);clearInterval(PT.sayT);PT.gh={};PT.seen={};PT.bye={};PT.lost=0;PT.hm=0;PT.aw='';PT.pz=0;ptNote(null);ptSpecTag(null);}
 function ptLobby(){return {ep:PT.st?PT.st.ep:1,sq:PT.st?PT.st.sq+1:1,h:NET.id,ph:'lobby',d:{},sec:0,t:0,T:PT.st?PT.st.T:10,ai:PT.st?PT.st.ai:1,stage:'',cur:0,ord:[],pl:[],bag:PT.st?PT.st.bag||[]:[],pn:PT.st?(PT.st.pn||0)+1:1};}
 /* 채널에 파티용 수신기 붙이기 (openRoom 에서 구독 전에 호출) */
 function ptHook(ch){
   ch.on('broadcast',{event:'pt'},({payload})=>ptRecv(payload));
   ch.on('broadcast',{event:'pa'},({payload})=>{if(ptHost())ptAct(payload);});
   ch.on('broadcast',{event:'m'},({payload})=>{if(PT.M)ptMRecv(payload);});
-  ch.on('broadcast',{event:'ph'},({payload})=>{if(!PT.st)return;if(payload.ep>=PT.st.ep)PT.lastH=performance.now();else if(NET.host)ptPush();/* 끊겼다 돌아온 옛 방장에게 지금 상태를 알려 줌 */});
-  ch.on('broadcast',{event:'bye'},({payload})=>ptGone(payload.id));
+  ch.on('broadcast',{event:'ph'},({payload:p})=>{const S=PT.st;if(!S)return;
+    if(NET.host){if(p.ep<S.ep)ptPush();/* 끊겼다 돌아온 옛 방장에게 지금 상태를 알려 줌 */else if(p.ep===S.ep&&p.h&&p.h<NET.id)ptYield();/* 둘이 동시에 이어받았으면 한 명만 남김 */return;}
+    if(p.ep>=S.ep){PT.lastH=performance.now();PT.hm=0;if(p.ep>S.ep||p.sq>S.sq)bc('rq',{id:NET.id});/* 빠진 소식이 있으면 다시 받음 */}});
+  ch.on('broadcast',{event:'rq'},()=>{if(NET.host&&PT.on)ptPush();});
+  ch.on('broadcast',{event:'gh'},({payload})=>{PT.gh[payload.id]=performance.now();});
+  ch.on('broadcast',{event:'bye'},({payload})=>{PT.bye[payload.id]=performance.now();ptGone(payload.id);});
 }
 function ptHosted(){ptReset();PT.on=true;PT.st=ptLobby();PT.lastH=performance.now();ptLobbyUI();}
 function ptJoin(ms,h){
   const others=ms.filter(m=>m.id!==NET.id);
   if(others.length>=4&&!others.some(m=>m.user&&m.user===ACC.user)){netLeave('방이 가득 찼어요 (최대 4명)');return;}
   ptReset();PT.on=true;PT.lastH=performance.now();NET.hostId=h.id;NET.myTeam=0;
-  NET.ch.track(ptMeta()).then(()=>{closeModal();if(!PT.st)PT.st=Object.assign(ptLobby(),{ep:0,sq:0,h:h.id});ptApply();});
+  NET.ch.track(ptMeta()).then(()=>{closeModal();if(!PT.st)PT.st=Object.assign(ptLobby(),{ep:0,sq:0,h:h.id});ptApply();bc('rq',{id:NET.id});});
 }
 function ptLeave(msg){
   if(!msg&&PT.st&&PT.st.ph!=='lobby'&&PT.st.ph!=='final'&&!PT.leaveOk){
@@ -57,25 +66,32 @@ function ptLeave(msg){
 
 /* ---------- 접속 상태 ---------- */
 function ptPresence(ms){
-  if(!PT.on||!PT.st)return;
-  if(!NET.host&&NET.hostId&&!ms.some(m=>m.id===NET.hostId)){ptGone(NET.hostId,ms);return;}
+  if(!PT.on||!PT.st||PT.lost)return;
+  if(!NET.host&&NET.hostId&&!ms.some(m=>m.id===NET.hostId)){if(!PT.hm)PT.hm=performance.now();return;/* 잠깐 끊긴 걸 수 있으니 몇 초 기다림 (ptBeat) */}
+  PT.hm=0;
   if(NET.host)ptSeats(ms);
   if(PT.st.ph==='lobby')ptLobbyUI();
 }
+/* 이 자리 주인이 지금 있는지: 있으면 접속 정보, 잠깐 끊긴 거면 'wait', 없으면 null */
+function ptHere(ms,p){const S=PT.st,now=performance.now();if(p.id===NET.id)return document.hidden&&PT.hidT&&now-PT.hidT>9000?null:{id:NET.id};
+  const fr=m=>!S.pl.some(q=>q!==p&&q.id===m.id),gone=m=>PT.bye[m.id]&&now-PT.bye[m.id]<3000;
+  const m=ms.find(m=>m.id===p.id&&!gone(m))||(p.user&&ms.find(m=>m.user===p.user&&fr(m)&&!gone(m)))||(!p.user&&p.dv&&ms.find(m=>!m.user&&m.dv===p.dv&&fr(m)&&!gone(m)));
+  if(m){if((m.gv||1)>=3){if(PT.gh[m.id]==null)PT.gh[m.id]=now;if(now-PT.gh[m.id]>9000)return null;/* 접속은 돼 있지만 화면이 멈춤 */}PT.seen[p.i]=now;return m;}
+  return !PT.bye[p.id]&&now-(PT.seen[p.i]||0)<4500?'wait':null;}
 /* 방장: 나간 사람 자리는 AI로, 돌아온 사람은 다시 사람으로 */
-function ptSeats(ms){
-  const S=PT.st;if(!S||S.ph==='lobby'){if(S)ptPush();return;}
-  let ch=false;
-  for(const p of S.pl){if(p.ai)continue;const here=ms.find(m=>m.id===p.id)||(p.user&&ms.find(m=>m.user===p.user));
-    if(here){if(p.bot||p.id!==here.id){p.bot=0;p.id=here.id;ch=true;}}else if(!p.bot){p.bot=1;ch=true;ptSeatBot(p.i);}}
+function ptSeats(ms,quiet){
+  const S=PT.st;if(!S||S.ph==='lobby'){if(S&&!quiet)ptPush();return;}
+  let ch=false;const busy=S.ph==='mg'||S.ph==='battle';
+  for(const p of S.pl){if(p.ai)continue;const here=ptHere(ms,p);if(here==='wait')continue;
+    if(here){if(p.id!==here.id&&!busy){p.id=here.id;ch=true;}/* 미니게임·배틀 도중에 돌아오면 끝날 때까지는 AI가 이어서 함 */if(p.bot&&!busy){p.bot=0;ch=true;}}else if(!p.bot){p.bot=1;ch=true;ptSeatBot(p.i);}}
   if(G&&NET.started)for(const e of G.ents)if(e.remote){const p=S.pl.find(q=>q.id===e.owner);if(!p||p.bot){e.remote=false;e.isP=false;ev('T',e.x,e.y-90,'연결 끊김 · AI가 이어받음','#fca5a5',0);}}
-  ptPush();if(ch)ptCards();
+  if(ch||!quiet)ptPush();if(ch)ptCards();
 }
 /* 기다리던 사람이 나가면 AI가 대신 고름 */
-function ptSeatBot(i){const w=PT.wait;if(w&&w.s===i)setTimeout(()=>{if(PT.wait===w)w.res(w.bot());},700);const m=PT.multi;if(m&&m.need.includes(i))setTimeout(()=>{if(PT.multi===m)m.put(i,m.bot(i));},600);}
+function ptSeatBot(i){const w=PT.wait;if(w&&w.s===i)ptLater(()=>{if(PT.wait===w)w.res(w.bot());},700);const m=PT.multi;if(m&&m.need.includes(i))ptLater(()=>{if(PT.multi===m)m.put(i,m.bot(i));},600);}
 /* 방장이 사라짐: 남은 사람 중 가장 먼저 들어온 사람이 이어받음 */
 function ptGone(id,ms){
-  if(!PT.on||!PT.st)return;ms=(ms||members()).filter(m=>m.id!==id);
+  if(!PT.on||!PT.st||id===NET.id)return;ms=(ms||members()).filter(m=>m.id!==id);
   if(id!==NET.hostId&&id!==PT.st.h){if(NET.host)ptSeats(ms);return;}
   if(ms.length&&ms[0].id===NET.id)ptClaim(ms);else{NET.hostId=null;PT.lastH=performance.now();}
 }
@@ -84,49 +100,84 @@ function ptClaim(ms){
   if(S.ph!=='lobby'&&!S.pl.some(p=>p.id===NET.id))return;
   NET.host=true;NET.hostId=NET.id;S.h=NET.id;S.ep=(S.ep||0)+1;S.sq=0;PT.lastH=performance.now();
   try{NET.ch.track(ptMeta());}catch(e){}
-  if(G){G=null;NET.started=false;}clearTimeout(PT.vsT);PT.M=null;PT.key='';
+  if(G){G=null;NET.started=false;}ptStop(PT.vsT);PT.M=null;PT.key='';
   if(S.ph==='lobby'){ptPush();ptLobbyUI();toast('방장이 나가서 내가 방장이 됐어요');return;}
   ptSeats(ms||members());toast('방장이 나가서 내가 이어서 진행해요');
   if(S.ph==='final'){ptPush();ptApply();return;}
   ptSkip();ptGo();
 }
-/* 방장 소식이 끊긴 채 오래 지나면 이어받기 (창이 멈춘 경우) */
-setInterval(()=>{
+/* 둘이 동시에 방장이 됐을 때 물러남 */
+function ptYield(){NET.host=false;PT.run++;PT.wait=PT.multi=null;PT.st.sq=-1;PT.lastH=performance.now();if(G){G=null;NET.started=false;}try{NET.ch.track(ptMeta());}catch(e){}bc('rq',{id:NET.id});}
+/* ---------- 연결이 끊겼다 다시 붙을 때 ---------- */
+function ptNote(t){const e=$('#ptNote');if(!e)return;e.textContent=t||'';e.style.display=t?'':'none';}
+/* 방에 들어온 뒤의 채널 상태. 끊겨도 나가지 않고, 다시 붙으면 이어서 함 */
+function ptLink(st){
+  if(st!=='SUBSCRIBED'){if(!PT.lost){PT.lost=performance.now();ptNote('연결이 끊겼어요 · 다시 잇는 중...');}return;}
+  PT.lost=0;PT.hm=0;PT.lastH=performance.now();for(const k in PT.gh)PT.gh[k]=PT.lastH;for(const p of PT.st?PT.st.pl:[])PT.seen[p.i]=PT.lastH;ptNote(null);PT.aw='';
+  try{NET.ch.track(ptMeta());}catch(e){}if(NET.host)ptPush();else bc('rq',{id:NET.id});
+}
+/* 1초마다: 서로 살아 있는지 알리고 확인 */
+function ptBeat(){
+  const now=performance.now();if(now-(PT.bt||-9999)<950)return;PT.bt=now;
   if(!PT.on||PT.solo||!NET.on||!PT.st)return;
-  if(NET.host){bc('ph',{ep:PT.st.ep});return;}
-  if(!PT.st.ep)return;const late=performance.now()-PT.lastH;if(late<12000)return;
-  const ms=members().filter(m=>m.id!==PT.st.h),k=ms.findIndex(m=>m.id===NET.id);if(k>=0&&late>12000+k*4000)ptClaim(ms);
-},2000);
+  if(PT.lost){if(now-PT.lost>60000)ptLeave('연결이 오래 끊겨서 나왔어요. 같은 코드로 다시 들어오면 이어서 할 수 있어요');return;}
+  if(NET.host){if((PT.bn=(PT.bn||0)+1)%2)bc('ph',{ep:PT.st.ep,sq:PT.st.sq,h:NET.id});ptSeats(members(),true);ptAway();return;}
+  /* 다른 탭을 보는 동안은 신호를 멈춤 → 9초 뒤부터 AI 가 대신 하고, 돌아오면 다시 내가 함 */if((PT.bn=(PT.bn||0)+1)%2&&!document.hidden)bc('gh',{id:NET.id});
+  ptAway();
+  if(PT.hm&&NET.hostId&&now-PT.hm>7000&&now-PT.lastH>7000){PT.hm=0;const ms=members();if(!ms.some(m=>m.id===NET.hostId)){ptGone(NET.hostId,ms);return;}}
+  /* 방장 소식이 끊긴 채 오래 지나면 이어받기 (화면이 멈춘 경우) */
+  if(!PT.st.ep)return;const late=now-PT.lastH;if(late<9000)return;
+  const ms=members().filter(m=>m.id!==PT.st.h),k=ms.findIndex(m=>m.id===NET.id);if(k>=0&&late>9000+k*3500)ptClaim(ms);
+}
+setInterval(ptBeat,1000);
+function ptAway(){const S=PT.st,p=S&&S.ph!=='lobby'&&S.pl.find(p=>p.id===NET.id),a=p&&p.bot&&!p.ai?'자리를 비운 동안 AI가 대신 하고 있어요 · 곧 돌아와요':!NET.host&&S&&S.ep&&performance.now()-PT.lastH>3800?'방장 연결을 기다리는 중...':'';if(a!==(PT.aw||'')){PT.aw=a;ptNote(a);}}
+/* 혼자 하기: 다른 탭을 보는 동안 멈춰 둠 */
+function ptPause(h){const now=performance.now();if(h){PT.hidT=now;if(PT.on&&PT.solo&&!PT.pz){PT.pz=now;for(const q of PT.q)clearTimeout(q.t);}return;}
+  PT.hidT=0;if(!PT.pz)return;const d=now-PT.pz;PT.pz=0;if(PT.phT)PT.phT+=d;if(PT.phT0)PT.phT0+=d;for(const q of PT.q.slice()){q.at+=d;q.t=setTimeout(q.run,Math.max(0,q.at-now));}}
+document.addEventListener('visibilitychange',()=>ptPause(document.hidden));
+/* 탭이 가려지면 브라우저가 화면 갱신과 타이머를 멈춤 → 방장이 다른 탭을 봐도 모두의 게임이 멈추지 않게 일꾼(Worker)이 대신 돌림 */
+function ptBg(){
+  ptBeat();if(!document.hidden||!PT.on||PT.solo)return;const now=performance.now();
+  for(const q of PT.q.slice())if(q.at<=now)q.run();
+  try{if(G){let d=Math.min(3,(now-last)/1000);last=now;while(d>.001&&G){const k=Math.min(.05,d);d-=k;if(NET.on&&!NET.host)clientUpdate(k);else update(k);if(G&&NET.on&&NET.host&&!(G.over&&G.shown))netHostTick(k);}}
+    else{last=now;if(PT.M&&PT.st.ph==='mg'){PT.M.me=ptMe();ptMSim(PT.M);}}}catch(e){console.error(e);}
+}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'],{type:'text/javascript'})));w.onmessage=ptBg;}catch(e){}
+/* 창을 닫으면 바로 알림 */
+addEventListener('pagehide',e=>{if(!e.persisted&&PT.on&&!PT.solo&&NET.on)try{bc('bye',{id:NET.id});}catch(_){}});
+/* 창을 벗어나면 누르고 있던 키를 놓은 것으로 (안 그러면 캐릭터가 계속 걸어감) */
+const ptKeysUp=()=>{IN.keys={};IN.mv=IN.atk=IN.sup=null;PIN.mv=null;PIN.hold=0;};addEventListener('blur',ptKeysUp);document.addEventListener('visibilitychange',()=>{if(document.hidden)ptKeysUp();});
 
 /* ---------- 상태 주고받기 ---------- */
-function ptPush(){const S=PT.st;S.sq++;S.h=NET.id;ptSend('pt',S);}
+function ptPush(){const S=PT.st;S.sq++;S.h=NET.id;S.el=PT.phT0?Math.round(performance.now()-PT.phT0):0;/* 이 단계가 시작된 지 몇 ms: 늦게 받은 사람도 시간을 맞춤 */ptSend('pt',S);}
 function ptRecv(s){
   if(!PT.on||!s)return;const o=PT.st;
   if(o&&(s.ep<o.ep||(s.ep===o.ep&&s.sq<=o.sq)))return;
   if(NET.host){if(s.ep<=o.ep)return;/* 다른 사람이 이어받았음 → 방장 내려놓기 */NET.host=false;PT.run++;PT.wait=PT.multi=null;try{NET.ch.track(ptMeta());}catch(e){}if(G){G=null;NET.started=false;}}
   NET.hostId=s.h;PT.lastH=performance.now();PT.st=s;
-  if(s.ph!=='lobby'&&!s.pl.some(p=>p.id===NET.id&&!p.bot)){/* 이미 시작한 판: 자리 복귀를 잠깐 기다림 */
-    if(!PT.noSeat){PT.noSeat=1;setTimeout(()=>{if(PT.on&&PT.st&&PT.st.ph!=='lobby'&&ptMe()<0)ptLeave('이미 시작한 파티예요');PT.noSeat=0;},5000);}
+  if(s.ph!=='lobby'&&!s.pl.some(p=>p.id===NET.id)){/* 이미 시작한 판: 자리 복귀를 잠깐 기다림 */
+    if(!PT.noSeat){PT.noSeat=1;setTimeout(()=>{if(PT.on&&PT.st&&PT.st.ph!=='lobby'&&!PT.st.pl.some(p=>p.id===NET.id))ptLeave('이미 시작한 파티예요');PT.noSeat=0;},5000);}
     return;}
   ptApply();
 }
 function ptChk(run){if(run!==PT.run)throw PTX;}
 /* 방장: 단계 바꾸기 → 모두에게 보내고 sec초 기다림 */
-function ptSet(ph,d,sec){const S=PT.st;S.ph=ph;S.d=d||{};S.sec=sec||0;S.pn=(S.pn||0)+1;ptPush();ptApply();}
+function ptSet(ph,d,sec){const S=PT.st;S.ph=ph;S.d=d||{};S.sec=sec||0;S.pn=(S.pn||0)+1;PT.phT0=performance.now();ptPush();ptApply();}
 async function ptPh(ph,d,sec){const run=PT.run;ptSet(ph,d,sec);if(sec)await ptSleep(sec*1000);ptChk(run);}
 /* 한 사람에게 묻기 */
 function ptAsk(s,ph,d,sec,bot,def){const run=PT.run;ptSet(ph,Object.assign({s},d),sec);
-  return new Promise(res=>{let t=null;const w={s,ph,bot,res:v=>{if(PT.wait!==w)return;PT.wait=null;clearTimeout(t);res(v);}};PT.wait=w;
-    t=setTimeout(()=>w.res(def!==undefined?def:bot()),(sec+.7)*1000);if(PT.st.pl[s].bot)setTimeout(()=>w.res(bot()),800+Math.random()*600);}).then(v=>{ptChk(run);return v;});}
+  return new Promise(res=>{let t=null;const w={s,ph,bot,res:v=>{if(PT.wait!==w)return;PT.wait=null;ptStop(t);res(v);}};PT.wait=w;
+    t=ptLater(()=>{if(PT.wait===w)w.res(def!==undefined?def:bot());},(sec+.7)*1000);if(PT.st.pl[s].bot)ptLater(()=>{if(PT.wait===w)w.res(bot());},800+Math.random()*600);}).then(v=>{ptChk(run);return v;});}
 /* 여러 사람에게 묻기: 사람이 모두 답하거나 시간이 다 되면 끝 */
 function ptAskAll(need,ph,d,sec,min,bot){const run=PT.run;ptSet(ph,d,sec);const t0=performance.now();
-  return new Promise(res=>{const got={};let t=null,fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(t);PT.multi=null;const left=min*1000-(performance.now()-t0);setTimeout(()=>res(got),Math.max(0,left));};
+  return new Promise(res=>{const got={};let t=null,fin=false;const end=()=>{if(fin)return;fin=true;ptStop(t);PT.multi=null;const left=min*1000-(performance.now()-t0);ptLater(()=>res(got),Math.max(0,left));};
     const m={ph,need,got,bot,put:(i,v)=>{if(!need.includes(i)||got[i]!==undefined)return;got[i]=v;PT.st.d.got=Object.keys(got).map(Number);if(PT.st.ph===ph){ptPush();ptApply();}if(need.every(x=>got[x]!==undefined))end();}};
-    PT.multi=m;t=setTimeout(end,(sec+.6)*1000);if(!need.length){end();return;}
-    need.forEach(i=>{if(PT.st.pl[i].bot)setTimeout(()=>{if(PT.multi===m)m.put(i,bot(i));},700+Math.random()*900);});}).then(v=>{ptChk(run);return v;});}
+    PT.multi=m;t=ptLater(end,(sec+.6)*1000);if(!need.length){end();return;}
+    need.forEach(i=>{if(PT.st.pl[i].bot)ptLater(()=>{if(PT.multi===m)m.put(i,bot(i));},700+Math.random()*900);});}).then(v=>{ptChk(run);return v;});}
 /* 참가자 → 방장 */
-function ptSay(v){const S=PT.st,s=ptMe();if(!S||s<0)return;const p={id:NET.id,s,ph:S.ph,v};if(ptHost())ptAct(p);else bc('pa',p);}
-function ptAct(p){const S=PT.st;if(!S||S.ph==='lobby')return;const q=S.pl[p.s];if(!q||q.id!==p.id||q.bot)return;
+function ptSay(v){const S=PT.st,s=ptMe();if(!S||s<0)return;const p={id:NET.id,s,ph:S.ph,pn:S.pn,v};if(ptHost()){ptAct(p);return;}
+  /* 전달이 안 됐으면 다시 보냄 */clearInterval(PT.sayT);let n=0;const go=()=>{const q=PT.st;if(!PT.on||!q||q.pn!==p.pn||(q.d&&q.d.got||[]).includes(s)||n++>20){clearInterval(PT.sayT);return;}bc('pa',p);};go();PT.sayT=setInterval(go,1000);}
+function ptAct(p){const S=PT.st;if(!S||S.ph==='lobby')return;if(p.pn!=null&&p.pn!==S.pn)return;const q=S.pl[p.s];if(!q||q.id!==p.id||q.bot)return;
   const w=PT.wait;if(w&&w.s===p.s&&w.ph===p.ph){w.res(p.v);return;}
   const m=PT.multi;if(m&&m.ph===p.ph)m.put(p.s,p.v);}
 
@@ -136,7 +187,7 @@ function ptStart(){
   if(!ptHost()||!ptCanStart())return;const S=PT.st;
   const L=PT.solo?[ptMeta()]:members().slice(0,4);
   if(!PT.solo){const h=L.findIndex(m=>m.id===NET.id);if(h>0)L.unshift(L.splice(h,1)[0]);}
-  S.pl=L.map((m,i)=>({i,id:m.id,user:m.user||null,nm:String(m.name||'').slice(0,12),k:chOf(m.ck).k,sk:m.sk||0,bot:0,ai:0}));
+  S.pl=L.map((m,i)=>({i,id:m.id,user:m.user||null,dv:m.dv||null,nm:String(m.name||'').slice(0,12),k:chOf(m.ck).k,sk:m.sk||0,bot:0,ai:0}));
   const used=new Set(S.pl.map(p=>p.k)),pool=shuffle(CH.filter(c=>!used.has(c.k)&&!LTD(c.gr)&&!c.paid));
   if(S.ai)while(S.pl.length<4){const c=pool.pop();S.pl.push({i:S.pl.length,id:'ai'+S.pl.length,user:null,nm:'AI '+c.nm.split('/')[0].trim(),k:c.k,sk:0,bot:1,ai:1});}
   S.pl.forEach(p=>Object.assign(p,{cap:PTC_.start,it:[],nd:0,win:0,mg:0,lap:0,hide:0}));
@@ -265,10 +316,11 @@ function ptBatStart(R){
     if(!NET.host&&!NET.myIn){NET.myIn=SBC.channel('pb-in-'+NET.code+'-'+NET.id,{config:{broadcast:{self:false}}});NET.myIn.subscribe();}}
   const Q={mode:'ko',party:1,mapId:R.mapId,blue:R.blue.map(conv),red:R.red.map(conv)};
   showScr('mm');$('#mmIn').innerHTML=`<div class="vs"><div class="team">${tmHTML(Q.blue[0],'b')}</div><div class="vsx">VS</div><div class="team">${tmHTML(Q.red[0],'r')}</div></div>`;sfx('bigboom');
-  clearTimeout(PT.vsT);PT.vsT=setTimeout(()=>{if(!PT.on||!PT.st||PT.st.ph!=='battle')return;startGame(Q);const me=ptMe(),b=(R.bets||[]).find(x=>x[0]===me);if(G&&G.spec)ptSpecTag(b?`관전 중 · 내 예상: ${esc(PT.st.pl[b[1]].nm)}`:'관전 중');},1500);
+  ptStop(PT.vsT);PT.vsT=ptLater(()=>{if(!PT.on||!PT.st||PT.st.ph!=='battle')return;startGame(Q);const me=ptMe(),b=(R.bets||[]).find(x=>x[0]===me);if(G&&G.spec)ptSpecTag(b?`관전 중 · 내 예상: ${esc(PT.st.pl[b[1]].nm)}`:'관전 중');},1500);
 }
 /* startGame 끝에서 호출: 단판 설정, 싸우지 않으면 관전 카메라 */
 function ptBatInit(){G.party=1;G.tour=0;G.tourT=9;G.ko.need=1;G.names=[G.ents[0].name,G.ents[1].name];G.zk=.92;
+  for(const e of G.ents){e.maxHp=Math.round(e.maxHp*PTC_.hp);e.hp=e.maxHp;}
   for(const e of G.ents)if(!e.owner&&!e.me){e.ai.err=.16;e.ai.react=.28;e.ai.supP=.7;}
   if(!G.ents.some(e=>e.me)){G.spec=1;const c=G.map.center||{x:G.map.C*T/2,y:G.map.R*T/2};P=makeB(G.ents[0].ch,0,c.x,c.y,true,1);P.alive=false;P.respawn=1e9;P.gadMax=0;G.cam.x=c.x;G.cam.y=c.y;G.zk=.86;}}
 /* 관전 카메라: 두 포켓몬 가운데 */

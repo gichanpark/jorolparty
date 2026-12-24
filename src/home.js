@@ -70,6 +70,11 @@ function jpFrame(dt){
   c.restore();const x=JCV.getContext('2d');x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(PLO,0,0,cw,ch);
 }
 $('#jpIn').onclick=jpDoLogin;$('#jpPw').addEventListener('keydown',e=>{if(e.key==='Enter')jpDoLogin();});$('#jpId').addEventListener('keydown',e=>{if(e.key==='Enter')$('#jpPw').focus();});$('#jpGu').onclick=()=>{sfx('found');jpGuest();};
-$('#jpMk').onclick=()=>ptOpen();$('#jpSo').onclick=()=>ptSolo();$('#jpJo').onclick=()=>{const c=$('#jpCode').value.trim().toUpperCase();if(c.length===4){$('#jpCode').blur();openRoom(c,false);}else toast('방 코드 4글자를 적어 주세요');};
+$('#jpMk').onclick=()=>ptOpen();$('#jpSo').onclick=()=>ptSolo();/* 한글 자판 상태로 친 코드도 알아듣게: ㅁ→A, 뮤→AB... */
+const JPKO={ㅂ:'Q',ㅈ:'W',ㄷ:'E',ㄱ:'R',ㅅ:'T',ㅛ:'Y',ㅕ:'U',ㅑ:'I',ㅐ:'O',ㅔ:'P',ㅁ:'A',ㄴ:'S',ㅇ:'D',ㄹ:'F',ㅎ:'G',ㅗ:'H',ㅓ:'J',ㅏ:'K',ㅣ:'L',ㅋ:'Z',ㅌ:'X',ㅊ:'C',ㅍ:'V',ㅠ:'B',ㅜ:'N',ㅡ:'M',ㅃ:'Q',ㅉ:'W',ㄸ:'E',ㄲ:'R',ㅆ:'T',ㅒ:'O',ㅖ:'P',ㅘ:'HK',ㅙ:'HO',ㅚ:'HL',ㅝ:'NJ',ㅞ:'NP',ㅟ:'NL',ㅢ:'ML',ㄳ:'RT',ㄵ:'SW',ㄶ:'SG',ㄺ:'FR',ㄻ:'FA',ㄼ:'FQ',ㄽ:'FT',ㄾ:'FX',ㄿ:'FV',ㅀ:'FG',ㅄ:'QT'};
+function jpCodeFix(s){const C='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',V='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',Z=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];let o='';
+  for(const ch of s.normalize('NFC')){const n=ch.charCodeAt(0)-0xac00;const L=n>=0&&n<11172?[C[n/588|0],V[(n%588)/28|0],Z[n%28]]:[ch];for(const j of L)o+=JPKO[j]||j;}return o.toUpperCase().replace(/[^A-Z0-9]/g,'');}
+$('#jpCode').addEventListener('input',e=>{if(!e.isComposing){const v=jpCodeFix(e.target.value).slice(0,4);if(v!==e.target.value)e.target.value=v;}});$('#jpCode').addEventListener('compositionend',e=>{e.target.value=jpCodeFix(e.target.value).slice(0,4);});
+$('#jpJo').onclick=()=>{const c=jpCodeFix($('#jpCode').value).slice(0,4);if(c.length===4){$('#jpCode').blur();openRoom(c,false);}else toast('방 코드 4글자를 적어 주세요');};
 $('#jpCode').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#jpJo').click();});$('#jpAcc').onclick=jpAccUI;$('#jpHe').onclick=jpHelp;$('#jpSe').onclick=jpSet;$('#jpPc').onclick=()=>{sfx('ui');ptPickUI();};
 $('#ptBack').onclick=()=>ptLeave();$('#ptX').onclick=()=>ptLeave();$('#ptGo').onclick=()=>ptStart();

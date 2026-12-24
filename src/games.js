@@ -9,7 +9,7 @@ function ptInput(){
   const cv=PTCV,xy=ev=>{const p=pt(ev);return p;};
   cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('pointerdown',ev=>{if(!PT.M||PT.st.ph!=='mg')return;ev.preventDefault();const p=xy(ev),ct=PT.M.G.ct;PIN.tap={x:p.x/PK-PT.M.ox,y:p.y/PK-PT.M.oy};
-    if(ct==='move'&&p.x<W*.6&&!PIN.mv&&ev.pointerType!=='mouse'){PIN.mv={id:ev.pointerId,sx:p.x,sy:p.y,x:p.x,y:p.y};}
+    if(ct==='move'&&(p.x<W*.6||!PT.M.G.act)&&!PIN.mv&&ev.pointerType!=='mouse'){PIN.mv={id:ev.pointerId,sx:p.x,sy:p.y,x:p.x,y:p.y};}
     else if(ct==='move'&&ev.pointerType==='mouse'&&!PT.M.G.act){PIN.mv={id:ev.pointerId,sx:p.x,sy:p.y,x:p.x,y:p.y};}
     else{PIN.press++;PIN.hold=ev.pointerId+1;}
     try{cv.setPointerCapture(ev.pointerId);}catch(e){}});
@@ -40,6 +40,8 @@ function ptMFx(M,x,y,cols,n,v){for(let k=0;k<n;k++){const a=Math.random()*6.28,s
 function ptMPop(M,x,y,s,c){M.pops.push({x,y,s,c,t:0});}
 function ptMRecv(d){const M=PT.M;if(!M||M.demo||d.id!==M.seed)return;
   for(const a of d.p||[]){const p=M.pl[a[0]];if(!p||ptMLoc(M,a[0]))continue;p.tx=a[1]/4;p.ty=a[2]/4;if(a.length>3){p.vx=a[3];p.vy=a[4];}p.lt=0;}
+  for(const a of d.k||[]){const p=M.pl[a[0]];if(!p||ptMLoc(M,a[0]))continue;if(a[1]&&p.alive&&!(M.fin!=null&&ptHost()))ptEv(M,a[0],'die',a[1]);if(a[2]!=null&&p.ft==null)ptEv(M,a[0],'fin',a[2]);}
+  if(d.f&&M.fin==null&&!ptHost())M.fin=M.t;
   /* 끝난 뒤 늦게 온 것: 탈락은 무시, 점수는 잠깐만 받아 줌 */const late=M.fin!=null&&ptHost();
   for(const e of d.e||[])if(late&&(e[1]==='die'||M.t>M.fin+.5))continue;else if(!ptMLoc(M,e[0])||e[1]==='sys'||M.G.auth)ptEv(M,e[0],e[1],e[2]);}
 function ptMTick(M,dt){
@@ -53,17 +55,20 @@ function ptMTick(M,dt){
   for(const f of M.parts){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=f.g*dt;}M.parts=M.parts.filter(f=>f.t>0);for(const p of M.pops)p.t+=dt;M.pops=M.pops.filter(p=>p.t<.9);M.shake=Math.max(0,M.shake-dt);
   if(M.demo){if(M.t>g.dur||(g.done?g.done(M):M.pl.filter(p=>p.alive).length<=1)){M.dn=(M.dn||0)+dt;if(M.dn>1)PT.M=ptMNew(M.k,Math.floor(Math.random()*1e6),1);}return;}
   /* 보내기 */
-  M.acc+=dt;const mine=M.pl.filter(p=>ptMLoc(M,p.i));if(M.acc>(M.out.length?.05:.1)&&!PT.solo){const o={id:M.seed};if(g.pos)o.p=mine.filter(p=>p.alive).map(p=>g.pos===2?[p.i,Math.round(p.x*4),Math.round(p.y*4),Math.round(p.vx),Math.round(p.vy)]:[p.i,Math.round(p.x*4),Math.round(p.y*4)]);
-    if(M.out.length){o.e=M.out;M.out=[];}if(o.e||o.p&&o.p.length){M.acc=0;ptSend('m',o);}}
+  M.acc+=dt;const mine=M.pl.filter(p=>ptMLoc(M,p.i));if(M.acc>(M.out.length?.05:.1)&&!PT.solo&&!PT.lost){const o={id:M.seed};
+    /* 1초에 한 번은 탈락·도착을 통째로 다시 알림 (빠진 소식 메우기) */M.ka=(M.ka||0)+1;if(M.ka%10===0)o.k=mine.filter(p=>!p.alive||p.ft!=null).map(p=>[p.i,p.alive?0:p.dt||.1,p.ft]);if(ptHost()&&M.fin!=null)o.f=1;if(g.pos)o.p=mine.filter(p=>p.alive).map(p=>g.pos===2?[p.i,Math.round(p.x*4),Math.round(p.y*4),Math.round(p.vx),Math.round(p.vy)]:[p.i,Math.round(p.x*4),Math.round(p.y*4)]);
+    if(M.out.length){o.e=M.out;M.out=[];}if(o.e||o.k&&o.k.length||o.f||o.p&&o.p.length){M.acc=0;ptSend('m',o);}}
   if(!ptHost()){if(M.fin==null&&M.t>g.dur)M.fin=M.t;/* 시간이 끝나면 방장이 아니어도 바로 멈춤 */return;}
   if(M.fin==null){const al=M.pl.filter(p=>p.alive).length;if(M.t>g.dur||(g.done?g.done(M):al<=1))M.fin=M.t;}
   else if(M.t>M.fin+1.2&&PT.mgRes&&!M.sent){M.sent=1;PT.mgRes(ptMRank(M));}
 }
 const ptSurv=(M,p)=>p.alive?1e6:p.dt||0,ptSurvT=(M,p)=>p.alive?'끝까지 생존':(p.dt||0).toFixed(1)+'초';
 function ptMRank(M){const v=M.pl.map(p=>(M.G.val||ptSurv).call(M.G,M,p));return M.pl.map((p,i)=>({s:p.i,r:1+v.filter(x=>x>v[i]+1e-6).length,x:(M.G.txt||ptSurvT).call(M.G,M,p)})).sort((a,b)=>a.r-b.r);}
+/* 시간은 시계 기준: 느린 기기나 늦게 들어온 사람도 모두와 같은 시각 */
+function ptMSim(M){const want=-3.2+(performance.now()-PT.phT)/1000;let n=0;while(PT.M===M&&M.t<want-.001&&n++<80)ptMTick(M,Math.min(.05,want-M.t));}
 function ptMFrame(dt){
   const M=PT.M,ph=PT.st.ph;if(!M)return;M.me=M.demo?-1:ptMe();
-  if(ph!=='mgr'){try{ptMTick(M,dt);}catch(e){console.error(e);try{errLog('mg_'+M.k,{m:String(e&&e.message),s:String(e&&e.stack||'').slice(0,900)});}catch(_){}}if(PT.M!==M)return;}
+  if(ph!=='mgr'){try{if(M.demo)ptMTick(M,dt);else ptMSim(M);}catch(e){console.error(e);try{errLog('mg_'+M.k,{m:String(e&&e.message),s:String(e&&e.stack||'').slice(0,900)});}catch(_){}}if(PT.M!==M)return;}
   const di=ph==='mgi';if(di){ptSize(560,240);M.ox=12;M.oy=Math.round((PVH-180)/2)+6;}else{ptSize(320,180);M.ox=(PVW-320)>>1;M.oy=(PVH-180)>>1;}
   const c=plo,g=M.G;c.fillStyle='#0f0b1f';c.fillRect(0,0,PVW,PVH);
   if(di){for(let y=0;y<PVH;y+=12)for(let x=(y/12%2)*12;x<PVW;x+=24)ptRect(c,x,y,12,12,'#171130');ptRect(c,M.ox-4,M.oy-4,328,188,'#111');ptRect(c,M.ox-2,M.oy-2,324,184,'#facc15');c.save();c.beginPath();c.rect(M.ox,M.oy,320,180);c.clip();}else c.save();
@@ -242,7 +247,7 @@ PMG.sumo={nm:'밀어내기 한판',ds:'얼음판 위에서 부딪쳐 상대를 �
   init(M){M.pl.forEach((p,j)=>{const a=-Math.PI/4+j*6.283/M.pl.length+(M.pl.length===2?Math.PI/4:0);p.x=160+Math.cos(a)*52;p.y=104+Math.sin(a)*52*.62;p.cd=0;p.vx=p.vy=0;});},
   ev(M,i,k){if(k==='ds'){const p=M.pl[i];p.dsT=M.t;ptMFx(M,p.x,p.y,['#fff','#bae6fd'],8,40);if(!M.demo)sfx('dash');}if(k==='bp'){const p=M.pl[i];if(!M.demo)sfx('hit');M.shake=Math.max(M.shake,.08);ptMFx(M,p.x,p.y-10,['#fff','#fde047'],8,70);}},
   own(M,p,dt,I){p.cd=Math.max(0,p.cd-dt);const A=230;p.vx+=I.mx*A*dt;p.vy+=I.my*A*dt;const d=Math.pow(.32,dt);p.vx*=d;p.vy*=d;const s=Math.hypot(p.vx,p.vy);if(s>165){p.vx*=165/s;p.vy*=165/s;}
-    if(I.press&&p.cd<=0&&(I.mx||I.my)){const l=Math.hypot(I.mx,I.my);p.vx+=I.mx/l*105;p.vy+=I.my/l*105;p.cd=1.5;ptE(M,p.i,'ds',0);}
+    if(Math.hypot(I.mx,I.my)>.2){p.fx=I.mx;p.fy=I.my;}if(I.press&&p.cd<=0){/* 가만히 서 있어도 마지막으로 보던 쪽으로 돌진 */const mx=I.mx||I.my?I.mx:p.fx!=null?p.fx:p.dir,my=I.mx||I.my?I.my:p.fy||0,l=Math.hypot(mx,my)||1;p.vx+=mx/l*105;p.vy+=my/l*105;p.cd=1.5;ptE(M,p.i,'ds',0);}
     if(Math.abs(I.mx)>.1)p.dir=I.mx>0?1:-1;p.walk=I.mx||I.my?p.walk+dt*10:0;
     for(const o of M.pl){if(o===p||!o.alive)continue;const dx=p.x-o.x,dy=(p.y-o.y)/.62,l=Math.hypot(dx,dy)||1;if(l>=19)continue;const nx=dx/l,ny=dy/l,rel=(o.vx-p.vx)*nx+(o.vy-p.vy)*ny;p.x+=nx*(19-l)*.5;p.y+=ny*(19-l)*.5*.62;if(rel>0&&!(M.t-(p['h'+o.i]||-1)<.12)){p['h'+o.i]=M.t;p.vx+=nx*(rel*1.02+26);p.vy+=ny*(rel*1.02+26);if(rel>40)ptE(M,p.i,'bp',0);}}
     p.x+=p.vx*dt;p.y+=p.vy*dt*.62;if(Math.hypot(p.x-this.CX,(p.y-this.CY)/.62)>this.rad(M)+3)ptE(M,p.i,'die',Math.round(M.t*10)/10);},
@@ -270,7 +275,7 @@ PMG.mash={nm:'흔들풍손 띄우기',ds:'마구 연타해서 흔들풍손을 �
   hi(M){ptMTagAll(M);const me=M.pl[M.me];if(me&&me.ft==null&&M.t>=0&&M.t<4&&Math.floor(M.t*6)%2)M.T('연타!',me.x,120,2,'#fde047');}};
 
 /* ---------- 설명 · 결과 화면 ---------- */
-const PTHOW={move:['움직이기: 방향키 / WASD','왼쪽 화면을 끌어서 움직이기'],tap:['스페이스바 또는 클릭','화면 아무 곳이나 터치'],hold:['스페이스바를 누르고 있기','화면을 누르고 있기'],pick:['클릭 또는 숫자 1~4','답을 터치']};
+const PTHOW={move:['움직이기: 방향키 / WASD','화면을 끌어서 움직이기'],tap:['스페이스바 또는 클릭','화면 아무 곳이나 터치'],hold:['스페이스바를 누르고 있기','화면을 누르고 있기'],pick:['클릭 또는 숫자 1~4','답을 터치']};
 function ptMEnter(ph,d,S){
   if(ph==='mgi'){PT.M=ptMNew(d.g,d.seed%1000+7,1);sfx('super');ptMReady();return;}
   if(ph==='mg'){PIN.mv=null;PIN.hold=0;PIN.press=0;PIN.num=0;PIN.tap=null;PT.M=ptMNew(d.g,d.seed,0);return;}

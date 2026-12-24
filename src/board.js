@@ -95,7 +95,7 @@ function ptSize(minW,minH){if(!PTCV){PTCV=$('#ptCv');ptx=PTCV.getContext('2d');p
   if(PLO.width!==PVW||PLO.height!==PVH){PLO.width=PVW;PLO.height=PVH;}PK=H/PVH;plo.setTransform(1,0,0,1,0,0);plo.imageSmoothingEnabled=false;plo.globalAlpha=1;}
 function ptBlit(){ptx.setTransform(1,0,0,1,0,0);ptx.imageSmoothingEnabled=PK*DPR<1;ptx.drawImage(PLO,0,0,PVW*PK*DPR,PVH*PK*DPR);ptx.setTransform(DPR,0,0,DPR,0,0);}
 /* 글자는 화면 해상도로 위에 따로 그림 (x,y 는 저해상도 좌표) */
-const ptU=()=>Math.max(1,Math.round(H/520));
+const ptU=()=>Math.max(1,Math.round(H/400));/* 도트 글꼴이라 정수배로만 키움 */
 function ptT(s,x,y,n,col,al,ol){const o=ctx;ctx=ptx;ptext(s,x*PK,y*PK,11*(n||1)*ptU(),col||'#fff',al,ol);ctx=o;}
 function ptView(){return PT.V||(PT.V={pos:[],cam:{x:88+PTX0,y:300},pop:[],fx:[],dice:null,map:false,left:null,shake:0,t:0});}
 const PSLOT=[null,[[0,0]],[[-10,0],[10,0]],[[-12,3],[12,3],[0,-5]],[[-12,-4],[11,-4],[-6,6],[13,6]]];
@@ -142,6 +142,7 @@ function ptFrame(dt){
   if(S.ph==='roll'){const q=V.pos[S.d.s],r=S.d.r,stop=.95;r.forEach((n,j)=>{const T_=stop+j*.45,x=q.x+(r.length>1?(j?12:-12):0),im=ptNat(S.pl[S.d.s].k,S.pl[S.d.s].sk),y=q.y-(im?im.height:26)-24-(el<T_?Math.abs(Math.sin(el*11+j))*5:0);ptDie(c,x,y,el<T_?1+Math.floor(el*17+j*3)%6:n,V.fix);if(el>=T_&&!V['dk'+j]){V['dk'+j]=1;sfx('cube');ptBoom(x,y,['#fff','#fde047'],10,50);}});}
   for(const f of V.fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt;ptRect(c,f.x,f.y,f.r,f.r,f.c);}V.fx=V.fx.filter(f=>f.t>0);
   c.restore();
+  /* 안내 창이 지금 움직이는 말을 가리면 아래쪽에 띄움 */const low=foc.y+oy<PVH*.5;if(low!==V.low){V.low=low;$('#ptMsg').classList.toggle('low',low);}
   if(S.ph==='clash'){const k=el;c.globalAlpha=.55;ptRect(c,0,0,PVW,PVH,'#0a0618');c.globalAlpha=1;const A=S.pl[S.d.a],B=S.pl[S.d.b],m=PVW/2,y=PVH/2+18,d=Math.abs(Math.sin(k*5))*34+16;ptSpr(c,ptNat(A.k,A.sk),m-d,y,1);ptSpr(c,ptNat(B.k,B.sk),m+d,y,-1);if(d<24)for(let j=0;j<7;j++){const a=j*.9+k*9;ptRect(c,m+Math.cos(a)*(8+j*2),y-14+Math.sin(a)*(8+j),2,2,j%2?'#fde047':'#fff');}}
   ptBlit();
   /* 글자 */
@@ -174,9 +175,9 @@ function ptTimer(s){const e=$('#ptTm');const S=PT.st,ask=['act','fork','shop','m
 function ptApply(){
   const S=PT.st;if(!S||!PT.on)return;const key=S.ep+'_'+(S.pn||0)+'_'+S.ph;
   if(PT.key===key){if(S.ph==='lobby')ptLobbyUI();else{ptCards();ptAskUI(1);}return;}
-  PT.key=key;PT.phT=performance.now();
+  PT.key=key;PT.phT=performance.now()-(ptHost()?0:S.el||0);
   if(S.ph==='lobby'){PT.M=null;PT.V=null;if(G)G=null;ptSpecTag(null);ptLobbyUI();return;}
-  if(S.ph!=='battle'){clearTimeout(PT.vsT);if(G){G=null;NET.started=false;ptSpecTag(null);}}
+  if(S.ph!=='battle'){ptStop(PT.vsT);if(G){G=null;NET.started=false;ptSpecTag(null);}}
   if(!/^mg/.test(S.ph)){PT.M=null;const h=$('#ptMH');if(h)h.style.display='none';}
   if(S.ph==='battle'){ptMsg();ptPanel();ptBatStart(S.d.R);return;}
   if(!$('#party').classList.contains('on')){closeModal();showScr('party');}
@@ -260,7 +261,7 @@ function ptLobbyUI(){
   if($('#ptPk'))$('#ptPk').onclick=ptPickUI;
   $('#ptOpt').innerHTML=`<span>턴 수</span>${[5,10,15].map(n=>`<button class="sl-bet${S.T===n?' on':''}" data-t="${n}" ${h?'':'disabled'}>${n}턴</button>`).join('')}${PT.solo?'':`<span style="margin-left:14px">빈자리</span>${[[1,'AI로 채우기'],[0,'비워 두기']].map(([v,t])=>`<button class="sl-bet${S.ai===v?' on':''}" data-ai="${v}" ${h?'':'disabled'}>${t}</button>`).join('')}`}`;
   document.querySelectorAll('#ptOpt [data-t]').forEach(b=>b.onclick=()=>{S.T=+b.dataset.t;ptPush();ptLobbyUI();});document.querySelectorAll('#ptOpt [data-ai]').forEach(b=>b.onclick=()=>{S.ai=+b.dataset.ai;ptPush();ptLobbyUI();});
-  const g=$('#ptGo');g.style.display=h?'':'none';g.disabled=!ptCanStart();$('#ptInfo').textContent=!PT.solo&&ms.some(m=>(m.gv||1)!==PTGV)?'버전이 다른 친구가 있어요 · 모두 새로고침하면 새 미니게임도 나와요':h?(ptCanStart()?'':'2명부터 시작할 수 있어요 (빈자리를 AI로 채우면 혼자도 가능)'):'방장이 시작하길 기다리는 중...';
+  const g=$('#ptGo');g.style.display=h?'':'none';g.disabled=!ptCanStart();$('#ptInfo').textContent=!PT.solo&&ms.some(m=>(m.gv||1)!==PTGV)?'버전이 다른 친구가 있어요 · 모두 새로고침해 주세요':h?(ptCanStart()?'':'2명부터 시작할 수 있어요 (빈자리를 AI로 채우면 혼자도 가능)'):'방장이 시작하길 기다리는 중...';
 }
 /* 말 정하기: 저장해 두고, 지금 떠 있는 화면(타이틀·방)에 바로 반영 */
 async function ptSetPiece(k){
